@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meow Clash · Routing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@500;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EFFA}
+a{color:#5B3FB0}a:hover{color:#3E2785}
+.mc-display{font-family:Fredoka,Nunito,system-ui,sans-serif}
+@keyframes mc-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes mc-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+@keyframes mc-z{0%{opacity:0;transform:translate(0,0)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+@keyframes mc-travel{0%{offset-distance:0%;opacity:0}5%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes mc-hop{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes mc-dash{to{stroke-dashoffset:-28}}
+.mc-band{fill:none;stroke-linecap:round;transition:stroke-width .9s ease,opacity .3s ease}
+.mc-idle{fill:none;stroke-linecap:round;stroke-dasharray:2 8}
+.mc-drag{fill:none;stroke-linecap:round;stroke-dasharray:6 8;animation:mc-dash .7s linear infinite}
+.mc-breathe{animation:mc-breathe 3.2s ease-in-out infinite}
+.mc-eye{animation:mc-blink 5s infinite;transform-origin:center}
+.mc-z{animation:mc-z 2.4s ease-in-out infinite}
+.mc-courier{position:absolute;left:0;top:0;offset-rotate:0deg;offset-anchor:50% 50%;animation:mc-travel 4s linear infinite;pointer-events:none;transition:width .9s ease,height .9s ease}
+.mc-hop{position:relative;display:block;width:100%;height:100%;animation:mc-hop .32s ease-in-out infinite alternate;filter:drop-shadow(0 2px 2px rgba(42,35,64,0.25))}
+.mc-cat{transition:transform .15s ease}
+.mc-node{cursor:pointer}
+.mc-node:focus-visible{outline:3px solid #5B3FB0;outline-offset:4px;border-radius:24px}
+.mc-search:focus-within{border-color:#5B3FB0}
+@media (prefers-reduced-motion: reduce){.mc-breathe,.mc-eye,.mc-z,.mc-hop,.mc-drag{animation:none}.mc-courier{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; font-family: Nunito, system-ui, sans-serif; color: #2A2340; background: #F3EFFA; position: relative; overflow: hidden; display: flex; flex-wrap: wrap; gap: 0">
+
+<svg width="0" height="0" aria-hidden="true" style="position: absolute">
+<defs>
+<filter id="mc-fur" x="-20%" y="-20%" width="140%" height="140%">
+<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="noise"></feTurbulence>
+<feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+</filter>
+</defs>
+</svg>
+
+<svg aria-hidden="true" width="150" height="150" viewBox="0 0 64 64" style="position: absolute; right: 60px; top: -20px; transform: rotate(18deg); pointer-events: none"><g fill="#E6DDF8"><ellipse cx="32" cy="42" rx="14" ry="12"></ellipse><circle cx="13" cy="25" r="6"></circle><circle cx="24" cy="14" r="6"></circle><circle cx="40" cy="14" r="6"></circle><circle cx="51" cy="25" r="6"></circle></g></svg>
+<svg aria-hidden="true" width="90" height="90" viewBox="0 0 64 64" style="position: absolute; right: 230px; top: 70px; transform: rotate(-12deg); pointer-events: none"><g fill="#EEE7FB"><ellipse cx="32" cy="42" rx="14" ry="12"></ellipse><circle cx="13" cy="25" r="6"></circle><circle cx="24" cy="14" r="6"></circle><circle cx="40" cy="14" r="6"></circle><circle cx="51" cy="25" r="6"></circle></g></svg>
+<svg aria-hidden="true" width="120" height="120" viewBox="0 0 64 64" style="position: absolute; left: 120px; bottom: -30px; transform: rotate(-24deg); pointer-events: none"><g fill="#FBE3D6"><ellipse cx="32" cy="42" rx="14" ry="12"></ellipse><circle cx="13" cy="25" r="6"></circle><circle cx="24" cy="14" r="6"></circle><circle cx="40" cy="14" r="6"></circle><circle cx="51" cy="25" r="6"></circle></g></svg>
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 260px; min-width: 200px; box-sizing: border-box; padding: 28px 20px; display: flex; flex-direction: column; gap: 28px; position: relative; z-index: 1">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" class="mc-breathe" style="position: relative; width: 48px; height: 48px; flex: none; display: block">
+<span style="{{ logo.earL }}"></span><span style="{{ logo.earR }}"></span>
+<span style="{{ logo.inL }}"></span><span style="{{ logo.inR }}"></span>
+<span style="{{ logo.head }}"></span>
+<span class="mc-eye" style="{{ logo.eyeL }}"></span><span class="mc-eye" style="{{ logo.eyeR }}"></span>
+<span style="{{ logo.nose }}"></span>
+</span>
+<div style="display: flex; flex-direction: column">
+<span class="mc-display" style="font-weight: 700; font-size: 22px; letter-spacing: -0.2px">Meow Clash</span>
+<span style="font-size: 12px; color: #625A78">v0.3</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ navs }}" as="n" hint-placeholder-count="5">
+<button type="button" onClick="{{ n.pick }}" aria-current="{{ n.current }}" style="{{ n.style }}">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 64 64" style="flex: none"><g fill="{{ n.c }}"><ellipse cx="32" cy="42" rx="14" ry="12"></ellipse><circle cx="13" cy="25" r="6"></circle><circle cx="24" cy="14" r="6"></circle><circle cx="40" cy="14" r="6"></circle><circle cx="51" cy="25" r="6"></circle></g></svg>
+<span style="font-weight: 800; font-size: 15px">{{ n.label }}</span>
+</button>
+</sc-for>
+</div>
+<div style="margin-top: auto; background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 24px rgba(91,63,176,0.08)">
+<span style="font-size: 12px; font-weight: 800; color: #625A78; text-transform: uppercase; letter-spacing: 0.8px">Profile</span>
+<span style="font-weight: 800; font-size: 15px">[YOUR PROFILE NAME]</span>
+<span style="font-size: 12px; color: #625A78">Updated 2h ago</span>
+</div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 28px 28px 40px 8px; display: flex; flex-direction: column; gap: 20px; position: relative; z-index: 1">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 class="mc-display" style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.3px">Routing</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div role="group" aria-label="Proxy mode" style="display: flex; gap: 4px; background: #FFFFFF; padding: 5px; border-radius: 999px; box-shadow: 0 6px 24px rgba(91,63,176,0.08)">
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
+<button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.pressed }}" style="{{ m.style }}">{{ m.label }}</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{ toggleSys }}" aria-pressed="{{ sysPressed }}" style="{{ sysStyle }}">
+<span aria-hidden="true" style="{{ sysTrack }}"><span style="{{ sysKnob }}"></span></span>
+<span>System proxy</span>
+</button>
+</div>
+</header>
+
+<section aria-label="Traffic" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border-radius: 22px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; box-shadow: 0 6px 24px rgba(91,63,176,0.08); min-width: 0">
+<span aria-hidden="true" style="{{ s.bg }}">
+<svg width="24" height="24" viewBox="0 0 64 64"><g fill="{{ s.c }}"><ellipse cx="32" cy="42" rx="14" ry="12"></ellipse><circle cx="13" cy="25" r="6"></circle><circle cx="24" cy="14" r="6"></circle><circle cx="40" cy="14" r="6"></circle><circle cx="51" cy="25" r="6"></circle></g></svg>
+</span>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">{{ s.label }}</span>
+<span class="mc-display" style="font-size: 24px; font-weight: 600; white-space: nowrap">{{ s.value }}</span>
+</div>
+</div>
+</sc-for>
+</section>
+
+<section aria-label="Routing map" style="min-width: 0; background: #FFFFFF; border-radius: 32px; padding: 20px 20px 14px; box-shadow: 0 10px 40px rgba(91,63,176,0.10); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 6px; min-height: 40px">
+<h2 class="mc-display" style="margin: 0; font-size: 20px; font-weight: 600">Live routing</h2>
+<sc-if value="{{ hasFocus }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ clearFocus }}" style="min-height: 40px; border: 2px solid #D9CEF3; border-radius: 999px; background: #FFFFFF; color: #2A2340; font: inherit; font-weight: 800; font-size: 13px; padding: 6px 16px; cursor: pointer">Show all</button>
+</sc-if>
+</div>
+<div style="overflow-x: auto">
+<div data-map="1" style="position: relative; width: 1100px; height: 650px; margin: 0 auto">
+
+<svg width="1100" height="650" viewBox="0 0 1100 650" aria-hidden="true" style="position: absolute; left: 0; top: 0; pointer-events: none">
+<path class="mc-band" d="M74 336 L 250 336" stroke="#8C72E0" stroke-width="{{ trunkW }}" opacity="0.4"></path>
+</svg>
+
+<sc-for list="{{ trunks }}" as="t" hint-placeholder-count="5">
+<svg width="1100" height="650" viewBox="0 0 1100 650" aria-hidden="true" style="position: absolute; left: 0; top: 0; pointer-events: none">
+<path class="mc-idle" d="{{ t.d }}" stroke="#DCD3F3" stroke-width="2"></path>
+<path class="mc-band" d="{{ t.d }}" stroke="{{ t.stroke }}" stroke-width="{{ t.w }}" opacity="{{ t.op }}"></path>
+</svg>
+</sc-for>
+
+<sc-for list="{{ routes }}" as="r" hint-placeholder-count="7">
+<svg width="1100" height="650" viewBox="0 0 1100 650" aria-hidden="true" style="position: absolute; left: 0; top: 0; pointer-events: none">
+<path class="mc-band" d="{{ r.d }}" stroke="{{ r.stroke }}" stroke-width="{{ r.w }}" opacity="{{ r.op }}"></path>
+</svg>
+</sc-for>
+
+<sc-for list="{{ couriers }}" as="k" hint-placeholder-count="14">
+<span aria-hidden="true" style="{{ k.wrap }}">
+<span class="mc-courier" style="{{ k.style }}">
+<span class="mc-hop">
+<span style="{{ k.c.earL }}"></span><span style="{{ k.c.earR }}"></span>
+<span style="{{ k.c.inL }}"></span><span style="{{ k.c.inR }}"></span>
+<span style="{{ k.c.head }}"></span>
+<span style="{{ k.c.eyeL }}"></span><span style="{{ k.c.eyeR }}"></span>
+<span style="{{ k.c.nose }}"></span>
+<span style="position: absolute; right: -24%; bottom: -8%; width: 46%; height: 46%; border-radius: 50%; background: repeating-linear-gradient(35deg, #FF9AAE 0 2px, #F07A93 2px 4px); box-shadow: 0 0 0 2px #FFFFFF"></span>
+</span>
+</span>
+</span>
+</sc-for>
+
+<div style="position: absolute; left: 14px; top: 306px; width: 60px; height: 60px; border-radius: 50%; background: #F3EFFA; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #E2D9F6">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#5B3FB0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="2"></rect><path d="M2 19h20"></path></svg>
+</div>
+<span class="mc-display" style="position: absolute; left: 0; top: 372px; width: 88px; text-align: center; font-weight: 600; font-size: 15px">You</span>
+
+<div style="position: absolute; left: 150px; top: 278px; width: 100px; height: 100px">
+<span aria-hidden="true" class="mc-breathe" style="position: relative; width: 100px; height: 100px; display: block">
+<span style="{{ core.earL }}"></span><span style="{{ core.earR }}"></span>
+<span style="{{ core.inL }}"></span><span style="{{ core.inR }}"></span>
+<span style="{{ core.head }}"></span>
+<span class="mc-eye" style="{{ core.eyeL }}"></span><span class="mc-eye" style="{{ core.eyeR }}"></span>
+<span style="{{ core.nose }}"></span>
+<span style="{{ core.wL1 }}"></span><span style="{{ core.wL2 }}"></span><span style="{{ core.wR1 }}"></span><span style="{{ core.wR2 }}"></span>
+<span style="position: absolute; left: 24%; top: 72%; width: 13%; height: 7%; border-radius: 50%; background: #FFB3C1; opacity: 0.8"></span>
+<span style="position: absolute; left: 63%; top: 72%; width: 13%; height: 7%; border-radius: 50%; background: #FFB3C1; opacity: 0.8"></span>
+</span>
+<span aria-hidden="true" style="position: absolute; right: -14px; bottom: -4px; width: 36px; height: 36px; border-radius: 50%; background: repeating-linear-gradient(35deg, #FF9AAE 0 4px, #F07A93 4px 8px); box-shadow: inset -3px -5px 0 rgba(0,0,0,0.08)"></span>
+</div>
+<span class="mc-display" style="position: absolute; left: 140px; top: 388px; width: 120px; text-align: center; font-weight: 600; font-size: 15px">Rules</span>
+
+<sc-for list="{{ nodes }}" as="o" hint-placeholder-count="5">
+<button type="button" class="mc-node" onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" aria-label="{{ o.aria }}" style="{{ o.pos }}">
+<span style="{{ o.tag }}">
+<span class="mc-display" style="font-weight: 600; font-size: 14px">{{ o.name }}</span>
+<span style="{{ o.msStyle }}">{{ o.ms }}</span>
+</span>
+<span aria-hidden="true" class="mc-cat" style="{{ o.catBox }}">
+<sc-if value="{{ o.ring }}" hint-placeholder-val="{{ false }}">
+<span style="{{ o.ringStyle }}"></span>
+</sc-if>
+<span style="{{ o.c.earL }}"></span><span style="{{ o.c.earR }}"></span>
+<span style="{{ o.c.inL }}"></span><span style="{{ o.c.inR }}"></span>
+<span style="{{ o.c.head }}"></span>
+<span class="mc-eye" style="{{ o.c.eyeL }}"></span><span class="mc-eye" style="{{ o.c.eyeR }}"></span>
+<span style="{{ o.c.nose }}"></span>
+<span style="{{ o.c.wL1 }}"></span><span style="{{ o.c.wL2 }}"></span><span style="{{ o.c.wR1 }}"></span><span style="{{ o.c.wR2 }}"></span>
+<span style="{{ o.c.collar }}"></span>
+<span style="{{ o.c.bell }}"></span>
+<sc-if value="{{ o.sleeping }}" hint-placeholder-val="{{ false }}">
+<span class="mc-z mc-display" style="position: absolute; right: -12px; top: -6px; font-size: 18px; font-weight: 700; color: #8C72E0">z</span>
+</sc-if>
+</span>
+</button>
+</sc-for>
+
+<sc-for list="{{ sites }}" as="s" hint-placeholder-count="7">
+<button type="button" class="mc-node" onClick="{{ s.pick }}" onPointerDown="{{ s.down }}" onPointerMove="{{ s.move }}" onPointerUp="{{ s.up }}" onPointerCancel="{{ s.cancel }}" aria-pressed="{{ s.pressed }}" aria-label="{{ s.aria }}" style="{{ s.style }}">
+<sc-if value="{{ s.plug }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="{{ s.plugStyle }}"></span>
+</sc-if>
+<span aria-hidden="true" style="position: relative; width: 24px; height: 24px; flex: none; display: block">
+<span style="{{ s.c.earL }}"></span><span style="{{ s.c.earR }}"></span>
+<span style="{{ s.c.inL }}"></span><span style="{{ s.c.inR }}"></span>
+<span style="{{ s.c.head }}"></span>
+<span style="{{ s.c.eyeL }}"></span><span style="{{ s.c.eyeR }}"></span>
+<span style="{{ s.c.nose }}"></span>
+</span>
+<span style="font-weight: 800; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0">{{ s.host }}</span>
+</button>
+</sc-for>
+
+<sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}">
+<svg width="1100" height="650" viewBox="0 0 1100 650" aria-hidden="true" style="position: absolute; left: 0; top: 0; pointer-events: none">
+<path class="mc-drag" d="{{ dragD }}" stroke="#5B3FB0" stroke-width="3"></path>
+<circle cx="{{ dragX }}" cy="{{ dragY }}" r="7" fill="#5B3FB0"></circle>
+</svg>
+</sc-if>
+
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: #625A78; align-items: center">
+<span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="30" height="16" viewBox="0 0 30 16"><path d="M2 3h26" stroke="#B9A8EC" stroke-width="1.5" stroke-linecap="round"></path><path d="M2 8h26" stroke="#B9A8EC" stroke-width="3" stroke-linecap="round"></path><path d="M2 13.5h26" stroke="#B9A8EC" stroke-width="4.5" stroke-linecap="round"></path></svg>Width &amp; kitten size = traffic</span>
+<span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="30" height="16" viewBox="0 0 30 16"><circle cx="6" cy="8" r="4" fill="#3FA57F"></circle><circle cx="15" cy="8" r="4" fill="#F29A4A"></circle><circle cx="24" cy="8" r="4" fill="#E2607A"></circle></svg>Speed &amp; color = latency</span>
+<sc-if value="{{ isRule }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#625A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="19" cy="12" r="2.5"></circle><path d="M16 12H5M9 7l-5 5 5 5"></path></svg>Drag a site onto a cat to reroute it</span>
+</sc-if>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+
+<section aria-label="Rules" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border-radius: 32px; padding: 22px; box-shadow: 0 10px 40px rgba(91,63,176,0.10); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px">
+<h2 class="mc-display" style="margin: 0; font-size: 22px; font-weight: 600">Rules</h2>
+<sc-if value="{{ notRule }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #EFE9FC; color: #4A2F9E">{{ skipNote }}</span>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ rules }}" as="r" hint-placeholder-count="6">
+<div style="{{ r.rowStyle }}">
+<span style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #F3EFFA; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px">{{ r.n }}</span>
+<span style="{{ r.chipStyle }}">{{ r.type }}</span>
+<span style="flex: 1 1 140px; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.valueLabel }}</span>
+<span style="display: flex; align-items: center; gap: 8px; flex: none">
+<span aria-hidden="true" style="position: relative; width: 24px; height: 24px; flex: none; display: block">
+<span style="{{ r.c.earL }}"></span><span style="{{ r.c.earR }}"></span>
+<span style="{{ r.c.inL }}"></span><span style="{{ r.c.inR }}"></span>
+<span style="{{ r.c.head }}"></span>
+<span style="{{ r.c.eyeL }}"></span><span style="{{ r.c.eyeR }}"></span>
+<span style="{{ r.c.nose }}"></span>
+</span>
+<select aria-label="{{ r.aria }}" value="{{ r.target }}" onChange="{{ r.change }}" disabled="{{ r.disabled }}" style="min-height: 44px; border: 2px solid #D9CEF3; border-radius: 999px; background: #FFFFFF; color: #2A2340; font: inherit; font-weight: 800; font-size: 14px; padding: 6px 12px; cursor: pointer">
+<option value="tokyo">Tokyo 01</option>
+<option value="hk">Hong Kong 02</option>
+<option value="sg">Singapore 03</option>
+<option value="us">US West</option>
+<option value="direct">DIRECT</option>
+</select>
+</span>
+<span style="flex: none; min-width: 52px; text-align: right; font-size: 12px; font-weight: 800; color: #625A78">{{ r.hits }}</span>
+<sc-if value="{{ r.custom }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ r.remove }}" aria-label="{{ r.removeAria }}" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 50%; background: transparent; color: #625A78; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: #F6F2FD; border-radius: 18px; padding: 10px 12px">
+<span class="mc-search" style="display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; min-height: 44px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #D9CEF3; border-radius: 14px; padding: 0 12px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#625A78" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+<input type="text" aria-label="Test a domain" value="{{ testHost }}" onChange="{{ onTest }}" placeholder="Test a domain" autocomplete="off" spellcheck="false" style="flex: 1 1 auto; min-width: 0; min-height: 38px; border: none; outline: none; background: transparent; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; color: #2A2340">
+</span>
+<sc-if value="{{ test.has }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9C88D8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #EFE9FC; color: #4A2F9E">{{ test.ruleLabel }}</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9C88D8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span aria-hidden="true" style="position: relative; width: 24px; height: 24px; flex: none; display: block">
+<span style="{{ test.c.earL }}"></span><span style="{{ test.c.earR }}"></span>
+<span style="{{ test.c.inL }}"></span><span style="{{ test.c.inR }}"></span>
+<span style="{{ test.c.head }}"></span>
+<span style="{{ test.c.eyeL }}"></span><span style="{{ test.c.eyeR }}"></span>
+<span style="{{ test.c.nose }}"></span>
+</span>
+<span class="mc-display" style="font-weight: 600; font-size: 15px">{{ test.nodeName }}</span>
+</span>
+</sc-if>
+</div>
+</section>
+
+<aside aria-label="Details" style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border-radius: 32px; padding: 22px; box-shadow: 0 10px 40px rgba(91,63,176,0.10); display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{ showOverview }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="mc-display" style="margin: 0 0 4px; font-size: 22px; font-weight: 600">Traffic by cat</h2>
+<sc-for list="{{ overview }}" as="v" hint-placeholder-count="5">
+<button type="button" onClick="{{ v.pick }}" aria-label="{{ v.aria }}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 16px; background: #FBF9FE; border: 1px solid #ECE5F8; font: inherit; color: #2A2340; cursor: pointer; text-align: left">
+<span aria-hidden="true" style="position: relative; width: 30px; height: 30px; flex: none; display: block">
+<span style="{{ v.c.earL }}"></span><span style="{{ v.c.earR }}"></span>
+<span style="{{ v.c.inL }}"></span><span style="{{ v.c.inR }}"></span>
+<span style="{{ v.c.head }}"></span>
+<span style="{{ v.c.eyeL }}"></span><span style="{{ v.c.eyeR }}"></span>
+<span style="{{ v.c.nose }}"></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px">
+<span style="font-weight: 800; font-size: 14px">{{ v.name }}</span>
+<span style="font-size: 13px; font-weight: 800; color: #625A78; white-space: nowrap">{{ v.traffic }}</span>
+</span>
+<span style="display: block; height: 8px; border-radius: 999px; background: #F0EBF9; overflow: hidden"><span style="{{ v.bar }}"></span></span>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSite }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px; min-width: 0">
+<span aria-hidden="true" class="mc-display" style="width: 52px; height: 52px; flex: none; border-radius: 50%; background: #EFE9FC; color: #4A2F9E; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24px">{{ siteD.letter }}</span>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 12px; font-weight: 800; color: #625A78; text-transform: uppercase; letter-spacing: 0.8px">Website</span>
+<span class="mc-display" style="font-size: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ siteD.host }}</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #F6F2FD; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; min-width: 0; grid-column: span 2">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">Rule</span>
+<span style="font-size: 14px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere">{{ siteD.ruleLabel }}</span>
+</div>
+<div style="background: #F6F2FD; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">Traffic</span>
+<span class="mc-display" style="font-size: 20px; font-weight: 600">{{ siteD.traffic }}</span>
+</div>
+<div style="background: #F6F2FD; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">Latency</span>
+<span class="mc-display" style="font-size: 20px; font-weight: 600">{{ siteD.ms }} ms</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 800; font-size: 15px">Route via</span>
+<div role="group" aria-label="Route via" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ siteD.picks }}" as="p" hint-placeholder-count="5">
+<button type="button" onClick="{{ p.pick }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.aria }}" disabled="{{ p.disabled }}" style="{{ p.style }}">
+<span aria-hidden="true" style="position: relative; width: 30px; height: 30px; flex: none; display: block">
+<span style="{{ p.c.earL }}"></span><span style="{{ p.c.earR }}"></span>
+<span style="{{ p.c.inL }}"></span><span style="{{ p.c.inR }}"></span>
+<span style="{{ p.c.head }}"></span>
+<span style="{{ p.c.eyeL }}"></span><span style="{{ p.c.eyeR }}"></span>
+<span style="{{ p.c.nose }}"></span>
+</span>
+</button>
+</sc-for>
+</div>
+<span style="font-size: 14px; font-weight: 800">{{ siteD.nodeName }}</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNode }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="position: relative; width: 60px; height: 60px; flex: none; display: block">
+<span style="{{ nodeD.c.earL }}"></span><span style="{{ nodeD.c.earR }}"></span>
+<span style="{{ nodeD.c.inL }}"></span><span style="{{ nodeD.c.inR }}"></span>
+<span style="{{ nodeD.c.head }}"></span>
+<span class="mc-eye" style="{{ nodeD.c.eyeL }}"></span><span class="mc-eye" style="{{ nodeD.c.eyeR }}"></span>
+<span style="{{ nodeD.c.nose }}"></span>
+<span style="{{ nodeD.c.collar }}"></span>
+<span style="{{ nodeD.c.bell }}"></span>
+</span>
+<div style="display: flex; flex-direction: column">
+<span class="mc-display" style="font-size: 24px; font-weight: 600">{{ nodeD.name }}</span>
+<span style="font-size: 13px; color: #625A78; font-weight: 700">{{ nodeD.breed }}</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #F6F2FD; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">Latency</span>
+<span class="mc-display" style="font-size: 20px; font-weight: 600">{{ nodeD.ms }} ms</span>
+</div>
+<div style="background: #F6F2FD; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column">
+<span style="font-size: 12px; color: #625A78; font-weight: 700">Traffic</span>
+<span class="mc-display" style="font-size: 20px; font-weight: 600">{{ nodeD.traffic }}</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 800; font-size: 15px">{{ nodeD.countLabel }}</span>
+<sc-if value="{{ nodeD.empty }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; color: #625A78; background: #F6F2FD; border-radius: 16px; padding: 14px">Napping. No websites right now.</p>
+</sc-if>
+<sc-for list="{{ nodeD.sites }}" as="x" hint-placeholder-count="2">
+<button type="button" onClick="{{ x.pick }}" style="display: flex; align-items: center; gap: 10px; min-height: 52px; width: 100%; box-sizing: border-box; padding: 8px 12px; border-radius: 16px; background: #FBF9FE; border: 1px solid #ECE5F8; font: inherit; color: #2A2340; text-align: left; cursor: pointer">
+<span style="display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto">
+<span style="font-weight: 800; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ x.host }}</span>
+<span style="font-size: 12px; color: #625A78; font-family: ui-monospace, SFMono-Regular, Menlo, monospace">{{ x.rule }}</span>
+</span>
+<span style="font-size: 13px; font-weight: 800; white-space: nowrap">{{ x.traffic }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<div style="margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" onClick="{{ test2 }}" style="flex: 1 1 auto; min-height: 44px; border: none; border-radius: 999px; background: #5B3FB0; color: #FFFFFF; font: inherit; font-weight: 800; font-size: 14px; padding: 10px 18px; cursor: pointer">{{ testLabel }}</button>
+<button type="button" onClick="{{ resetRules }}" style="flex: 1 1 auto; min-height: 44px; border: 2px solid #D9CEF3; border-radius: 999px; background: #FFFFFF; color: #2A2340; font: inherit; font-weight: 800; font-size: 14px; padding: 10px 18px; cursor: pointer">Reset rules</button>
+</div>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"furriness":{"editor":"range","default":5,"min":0,"max":14,"step":1,"section":"Fur"},"$preview":{"width":1440,"height":1660}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.W = 1100;
+    this.H = 650;
+    this.NODES = [
+      { id: 'tokyo',  name: 'Tokyo 01',     breed: 'Ginger cat',  fur: 'ginger',  ms: 42,  x: 560, y: 88 },
+      { id: 'hk',     name: 'Hong Kong 02', breed: 'Grey cat',    fur: 'grey',    ms: 68,  x: 606, y: 212 },
+      { id: 'sg',     name: 'Singapore 03', breed: 'Siamese cat', fur: 'siamese', ms: 118, x: 628, y: 336 },
+      { id: 'us',     name: 'US West',      breed: 'Black cat',   fur: 'black',   ms: 205, x: 606, y: 460 },
+      { id: 'direct', name: 'DIRECT',       breed: 'White cat · no proxy', fur: 'white', ms: 8, x: 560, y: 584 }
+    ];
+    this.SITES = [
+      { id: 'claude',   host: 'claude.ai',          y: 48,  kb: 120 },
+      { id: 'github',   host: 'github.com',         y: 142, kb: 1100 },
+      { id: 'scholar',  host: 'scholar.google.com', y: 236, kb: 86 },
+      { id: 'biorxiv',  host: 'biorxiv.org',        y: 330, kb: 310 },
+      { id: 'youtube',  host: 'youtube.com',        y: 424, kb: 2400 },
+      { id: 'bilibili', host: 'bilibili.com',       y: 518, kb: 1800 },
+      { id: 'zhihu',    host: 'zhihu.com',          y: 612, kb: 64 }
+    ];
+    this.RULES = [
+      { id: 'r1', type: 'DOMAIN-SUFFIX',  value: 'claude.ai' },
+      { id: 'r2', type: 'DOMAIN-SUFFIX',  value: 'github.com' },
+      { id: 'r3', type: 'DOMAIN-KEYWORD', value: 'google' },
+      { id: 'r4', type: 'GEOSITE',        value: 'youtube' },
+      { id: 'r5', type: 'GEOSITE',        value: 'cn' },
+      { id: 'r6', type: 'MATCH',          value: '' }
+    ];
+    this.GEO = {
+      youtube: ['youtube.com', 'youtu.be', 'ytimg.com', 'googlevideo.com'],
+      cn: ['bilibili.com', 'zhihu.com', 'baidu.com', 'taobao.com', 'qq.com', 'weibo.com', 'jd.com', 'douyin.com', 'xiaohongshu.com', '163.com', 'csdn.net', 'cnki.net']
+    };
+    this.DEFAULT_TARGETS = { r1: 'tokyo', r2: 'tokyo', r3: 'hk', r4: 'us', r5: 'direct', r6: 'sg' };
+    this.state = {
+      mode: 'rule',
+      focusType: null,
+      focusId: null,
+      globalNode: 'tokyo',
+      targets: Object.assign({}, this.DEFAULT_TARGETS),
+      custom: [],
+      testHost: 'arxiv.org',
+      sys: true,
+      nav: 'route',
+      testing: false,
+      tick: 0,
+      drag: null
+    };
+  }
+
+  componentDidMount() {
+    this.applyFur();
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+    if (!reduce) {
+      var self = this;
+      this._tickTimer = setInterval(function () {
+        self.setState(function (s) { return { tick: (s.tick || 0) + 1 }; });
+      }, 2400);
+    }
+  }
+  componentDidUpdate() { this.applyFur(); }
+  componentWillUnmount() {
+    if (this._tickTimer) clearInterval(this._tickTimer);
+    if (this._timer) clearTimeout(this._timer);
+    if (this._raf) cancelAnimationFrame(this._raf);
+  }
+  applyFur() {
+    try {
+      var el = document.querySelector('#mc-fur feDisplacementMap');
+      if (el) el.setAttribute('scale', String(this.props.furriness ?? 5));
+    } catch (e) {}
+  }
+
+  suffix(host, d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; }
+  hits(rule, host) {
+    if (rule.type === 'DOMAIN-SUFFIX') return this.suffix(host, rule.value);
+    if (rule.type === 'DOMAIN-KEYWORD') return host.indexOf(rule.value) !== -1;
+    if (rule.type === 'GEOSITE') {
+      var list = this.GEO[rule.value] || [];
+      for (var i = 0; i < list.length; i++) { if (this.suffix(host, list[i])) return true; }
+      return rule.value === 'cn' && host.slice(-3) === '.cn';
+    }
+    return rule.type === 'MATCH';
+  }
+  matchIn(rules, host) {
+    for (var i = 0; i < rules.length; i++) {
+      if (this.hits(rules[i], host)) return { rule: rules[i], n: i + 1 };
+    }
+    return { rule: rules[rules.length - 1], n: rules.length };
+  }
+
+  assign(siteId, nodeId) {
+    var site = this.SITES.filter(function (s) { return s.id === siteId; })[0];
+    if (!site || !nodeId) return;
+    var base = this.matchIn(this.RULES, site.host);
+    var baseNode = this.state.targets[base.rule.id];
+    var custom = this.state.custom.filter(function (c) { return c.siteId !== siteId; });
+    if (nodeId !== baseNode) {
+      custom = [{ id: 'c-' + siteId, siteId: siteId, host: site.host, target: nodeId }].concat(custom);
+    }
+    this.setState({ custom: custom, focusType: 'site', focusId: siteId, drag: null });
+  }
+  setRuleTarget(ruleId, isCustom, nodeId) {
+    if (isCustom) {
+      var custom = this.state.custom.map(function (c) {
+        return c.id === ruleId ? { id: c.id, siteId: c.siteId, host: c.host, target: nodeId } : c;
+      });
+      this.setState({ custom: custom });
+    } else {
+      var next = Object.assign({}, this.state.targets);
+      next[ruleId] = nodeId;
+      this.setState({ targets: next });
+    }
+  }
+  removeCustom(ruleId) {
+    this.setState({ custom: this.state.custom.filter(function (c) { return c.id !== ruleId; }) });
+  }
+  toggleFocus(type, id) {
+    if (this.state.focusType === type && this.state.focusId === id) this.setState({ focusType: null, focusId: null });
+    else this.setState({ focusType: type, focusId: id });
+  }
+
+  toMap(map, cx, cy) {
+    if (!map || !map.getBoundingClientRect) return { x: 0, y: 0 };
+    var r = map.getBoundingClientRect();
+    var kx = (r.width / this.W) || 1, ky = (r.height / this.H) || 1;
+    return { x: (cx - r.left) / kx, y: (cy - r.top) / ky };
+  }
+  hitNode(p) {
+    var best = null, bd = 72;
+    this.NODES.forEach(function (n) {
+      var d = Math.sqrt((p.x - n.x) * (p.x - n.x) + (p.y - n.y) * (p.y - n.y));
+      if (d < bd) { bd = d; best = n.id; }
+    });
+    return best;
+  }
+  dragStart(siteId, e) {
+    if (this.state.mode !== 'rule') return;
+    if (e && e.button !== undefined && e.button !== 0) return;
+    var el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    var map = (el.closest && el.closest('[data-map]')) || el.offsetParent;
+    this._drag = { siteId: siteId, map: map, sx: e.clientX, sy: e.clientY, active: false };
+  }
+  dragMove(e) {
+    var d = this._drag;
+    if (!d) return;
+    if (!d.active) {
+      var dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if (dx * dx + dy * dy < 36) return;
+      d.active = true;
+    }
+    var p = this.toMap(d.map, e.clientX, e.clientY);
+    this._pending = { siteId: d.siteId, x: p.x, y: p.y, over: this.hitNode(p) };
+    var self = this;
+    if (!this._raf) {
+      this._raf = requestAnimationFrame(function () {
+        self._raf = 0;
+        if (self._drag) self.setState({ drag: self._pending });
+      });
+    }
+  }
+  dragEnd(e) {
+    var d = this._drag;
+    this._drag = null;
+    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
+    if (!d || !d.active) { if (this.state.drag) this.setState({ drag: null }); return; }
+    var self = this;
+    this._justDragged = true;
+    setTimeout(function () { self._justDragged = false; }, 60);
+    var over = this.hitNode(this.toMap(d.map, e.clientX, e.clientY));
+    if (over) this.assign(d.siteId, over);
+    else this.setState({ drag: null });
+  }
+  dragCancel() {
+    this._drag = null;
+    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
+    if (this.state.drag) this.setState({ drag: null });
+  }
+
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var mode = st.mode;
+    var isRule = mode === 'rule';
+    var N = this.NODES, S = this.SITES;
+    var byId = {};
+    N.forEach(function (n) { byId[n.id] = n; });
+
+    var tones = {
+      fast: { main: '#3FA57F', soft: '#E3F6EE', ink: '#1F6B50' },
+      mid:  { main: '#F29A4A', soft: '#FFF0E1', ink: '#8A4A10' },
+      slow: { main: '#E2607A', soft: '#FFE8ED', ink: '#9A2340' }
+    };
+    function tone(ms) { return ms < 80 ? 'fast' : (ms <= 150 ? 'mid' : 'slow'); }
+
+    function cat(p, opts) {
+      opts = opts || {};
+      var abs = 'position: absolute; ';
+      var fur = opts.mini ? '' : '; filter: url(#mc-fur)';
+      var eyeH = opts.sleep ? '4%' : '15%';
+      var eyeTop = opts.sleep ? '55%' : '47%';
+      var eyeR = opts.sleep ? '2px' : '50%';
+      var whisk = 'height: 2px; width: 28%; background: ' + (p.whisker || 'rgba(42,35,64,0.4)') + '; border-radius: 2px; ';
+      var r = {
+        earL: abs + 'left: 4%; top: 0; width: 38%; height: 44%; background: ' + p.dark + '; clip-path: polygon(12% 0, 100% 78%, 4% 100%)' + fur,
+        earR: abs + 'right: 4%; top: 0; width: 38%; height: 44%; background: ' + p.dark + '; clip-path: polygon(88% 0, 96% 100%, 0 78%)' + fur,
+        inL: abs + 'left: 12%; top: 10%; width: 20%; height: 24%; background: ' + (p.inner || '#FFB3C1') + '; clip-path: polygon(12% 0, 100% 78%, 4% 100%)',
+        inR: abs + 'right: 12%; top: 10%; width: 20%; height: 24%; background: ' + (p.inner || '#FFB3C1') + '; clip-path: polygon(88% 0, 96% 100%, 0 78%)',
+        head: abs + 'left: 0; top: 16%; width: 100%; height: 84%; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 40% 30%, ' + p.light + ' 0%, ' + p.fur + ' 58%, ' + p.dark + ' 100%)' + (p.ring ? '; box-shadow: inset 0 0 0 2px ' + p.ring : '') + fur,
+        eyeL: abs + 'left: 27%; top: ' + eyeTop + '; width: 12%; height: ' + eyeH + '; border-radius: ' + eyeR + '; background: ' + p.eye,
+        eyeR: abs + 'left: 61%; top: ' + eyeTop + '; width: 12%; height: ' + eyeH + '; border-radius: ' + eyeR + '; background: ' + p.eye,
+        nose: abs + 'left: 45%; top: 65%; width: 10%; height: 7%; border-radius: 40% 40% 60% 60%; background: #E58A9C',
+        wL1: abs + whisk + 'left: -10%; top: 68%; transform: rotate(8deg)',
+        wL2: abs + whisk + 'left: -10%; top: 76%; transform: rotate(-6deg)',
+        wR1: abs + whisk + 'right: -10%; top: 68%; transform: rotate(-8deg)',
+        wR2: abs + whisk + 'right: -10%; top: 76%; transform: rotate(6deg)',
+        collar: 'display: none',
+        bell: 'display: none'
+      };
+      if (opts.collar) {
+        r.collar = abs + 'left: 22%; bottom: -3%; width: 56%; height: 10%; border-radius: 999px; background: ' + opts.collar;
+        r.bell = abs + 'left: 44%; bottom: -12%; width: 12%; height: 12%; border-radius: 50%; background: #F7C948; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15)';
+      }
+      return r;
+    }
+    var furs = {
+      ginger:  { fur: '#F6B26B', dark: '#E08A3C', light: '#FFE2C2', eye: '#2A2340' },
+      grey:    { fur: '#B8B2C6', dark: '#8F88A3', light: '#ECE9F2', eye: '#2A2340' },
+      siamese: { fur: '#F3E3C9', dark: '#8B6B55', light: '#FFF8EC', eye: '#3C6FB8' },
+      black:   { fur: '#3B3548', dark: '#26212F', light: '#5E566E', eye: '#F7D154', inner: '#B9707F', whisker: 'rgba(255,255,255,0.55)' },
+      white:   { fur: '#FFFFFF', dark: '#E4DDF0', light: '#FFFFFF', eye: '#2A2340', ring: '#E0D8EE' },
+      lilac:   { fur: '#C9BCEB', dark: '#9C88D8', light: '#F3EEFD', eye: '#2A2340' }
+    };
+    function fmt(kb) { return kb >= 1000 ? (kb / 1024).toFixed(1) + ' MB/s' : Math.round(kb) + ' KB/s'; }
+    function bandW(kb) { return kb > 0 ? Math.min(34, 2 + 28 * Math.sqrt(kb / 6000)) : 0; }
+    function kittenSize(kb) { return Math.max(16, Math.min(40, 16 + 22 * Math.sqrt(kb / 2800))); }
+
+    var tick = st.tick || 0;
+    function live(kb, i) { return kb * (0.85 + 0.3 * (0.5 + 0.5 * Math.sin(tick * 0.9 + i * 1.7))); }
+
+    var customRules = st.custom.map(function (c) {
+      return { id: c.id, type: 'DOMAIN-SUFFIX', value: c.host, custom: true, target: c.target };
+    });
+    var baseRules = this.RULES.map(function (r) {
+      return { id: r.id, type: r.type, value: r.value, custom: false, target: st.targets[r.id] };
+    });
+    var allRules = customRules.concat(baseRules);
+    function nodeFor(rule) {
+      if (mode === 'global') return st.globalNode;
+      if (mode === 'direct') return 'direct';
+      return rule.target;
+    }
+
+    var EX = 250, EY = 336, DX = 74, SX = 900;
+    function bez(p0, p1, p2, p3) {
+      var len = 0, px = p0[0], py = p0[1];
+      for (var i = 1; i <= 24; i++) {
+        var t = i / 24, mt = 1 - t;
+        var x = mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0];
+        var y = mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1];
+        len += Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
+        px = x; py = y;
+      }
+      return len;
+    }
+    function m1(n) { return Math.round((EX + n.x - 42) / 2); }
+    function m2(n) { return Math.round((n.x + 42 + SX) / 2); }
+    function nodePath(n) { return 'M' + EX + ' ' + EY + ' C ' + m1(n) + ' ' + EY + ', ' + m1(n) + ' ' + n.y + ', ' + (n.x - 42) + ' ' + n.y; }
+    function sitePath(n, s) { return 'M' + (n.x + 42) + ' ' + n.y + ' C ' + m2(n) + ' ' + n.y + ', ' + m2(n) + ' ' + s.y + ', ' + SX + ' ' + s.y; }
+    function fullPath(n, s) {
+      return 'M' + DX + ' ' + EY + ' L ' + EX + ' ' + EY + ' C ' + m1(n) + ' ' + EY + ', ' + m1(n) + ' ' + n.y + ', ' + (n.x - 42) + ' ' + n.y +
+        ' L ' + (n.x + 42) + ' ' + n.y + ' C ' + m2(n) + ' ' + n.y + ', ' + m2(n) + ' ' + s.y + ', ' + SX + ' ' + s.y;
+    }
+    function fullLen(n, s) {
+      return (EX - DX) + bez([EX, EY], [m1(n), EY], [m1(n), n.y], [n.x - 42, n.y]) + 84 + bez([n.x + 42, n.y], [m2(n), n.y], [m2(n), s.y], [SX, s.y]);
+    }
+
+    var fSite = st.focusType === 'site' ? st.focusId : null;
+    var fNode = st.focusType === 'node' ? st.focusId : null;
+    var hasFocus = !!(fSite || fNode);
+    var drag = st.drag;
+    var dragging = !!drag;
+
+    var siteInfo = {};
+    var load = {};
+    N.forEach(function (n) { load[n.id] = { kb: 0, list: [] }; });
+    var total = 0;
+    S.forEach(function (s, i) {
+      var m = self.matchIn(allRules, s.host);
+      var nd = byId[nodeFor(m.rule)] || N[0];
+      var kb = live(s.kb, i);
+      var info = { site: s, m: m, nd: nd, kb: kb, i: i };
+      siteInfo[s.id] = info;
+      load[nd.id].kb += kb;
+      load[nd.id].list.push(info);
+      total += kb;
+    });
+    var focusSiteNode = fSite && siteInfo[fSite] ? siteInfo[fSite].nd.id : null;
+
+    var routes = [];
+    var couriers = [];
+    S.forEach(function (s, i) {
+      var info = siteInfo[s.id];
+      var nd = info.nd;
+      var t = tone(nd.ms);
+      var hl = fSite ? fSite === s.id : (fNode ? fNode === nd.id : true);
+      var isDragged = drag && drag.siteId === s.id;
+      var op = isDragged ? 0.12 : (!hasFocus ? 0.42 : (hl ? 0.8 : 0.1));
+      routes.push({ d: sitePath(nd, s), stroke: tones[t].main, w: bandW(info.kb).toFixed(1), op: op });
+      var speed = 420 / (1 + nd.ms / 60);
+      var dur = fullLen(nd, s) / speed;
+      var size = Math.round(kittenSize(info.kb));
+      var wrapOp = isDragged ? 0.25 : (!hasFocus || hl ? 1 : 0.2);
+      [0, 0.5].forEach(function (frac) {
+        couriers.push({
+          wrap: 'position: absolute; left: 0; top: 0; width: 1100px; height: 650px; pointer-events: none; transition: opacity .3s ease; opacity: ' + wrapOp,
+          style: 'width: ' + size + 'px; height: ' + size + 'px; offset-path: path(\'' + fullPath(nd, s) + '\'); animation-duration: ' + dur.toFixed(2) + 's; animation-delay: -' + (dur * frac + i * 0.37).toFixed(2) + 's',
+          c: cat(furs[nd.fur], { mini: true })
+        });
+      });
+    });
+
+    var trunks = N.map(function (n) {
+      var kb = load[n.id].kb;
+      var t = tone(n.ms);
+      var hl = fNode ? fNode === n.id : (focusSiteNode ? focusSiteNode === n.id : true);
+      return { d: nodePath(n), stroke: tones[t].main, w: bandW(kb).toFixed(1), op: kb > 0 ? (!hasFocus ? 0.42 : (hl ? 0.8 : 0.1)) : 0 };
+    });
+
+    var nodes = N.map(function (n) {
+      var t = tone(n.ms);
+      var count = load[n.id].list.length;
+      var busy = count > 0;
+      var sel = fNode === n.id || focusSiteNode === n.id;
+      var over = !!(drag && drag.over === n.id);
+      var ringOn = sel || over || dragging;
+      return {
+        name: n.name,
+        ms: n.ms + ' ms',
+        tag: 'display: flex; align-items: center; gap: 6px; height: 26px; box-sizing: border-box; padding: 0 10px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid ' + (sel || over ? '#5B3FB0' : '#ECE5F8') + '; box-shadow: 0 2px 8px rgba(91,63,176,0.08); white-space: nowrap',
+        msStyle: 'font-size: 12px; font-weight: 800; color: ' + tones[t].ink,
+        pos: 'position: absolute; left: ' + (n.x - 80) + 'px; top: ' + (n.y - 79) + 'px; width: 160px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: none; padding: 0; font: inherit; color: #2A2340; opacity: ' + (busy || dragging ? 1 : 0.65),
+        catBox: 'position: relative; width: 84px; height: 84px; flex: none; display: block; transform: scale(' + (over ? 1.12 : 1) + ')',
+        ring: ringOn,
+        ringStyle: 'position: absolute; left: -10px; top: -4px; right: -10px; bottom: -14px; border-radius: 50%; border: 3px ' + (over || sel ? 'solid ' : 'dashed ') + (over || sel ? '#5B3FB0' : '#CDBEF4'),
+        sleeping: !busy,
+        c: cat(furs[n.fur], { collar: tones[t].main, sleep: !busy }),
+        aria: n.name + ', ' + n.ms + ' ms, ' + count + (count === 1 ? ' website' : ' websites'),
+        pressed: fNode === n.id ? 'true' : 'false',
+        pick: function () {
+          if (self.state.mode === 'global') self.setState({ globalNode: n.id, focusType: 'node', focusId: n.id });
+          else self.toggleFocus('node', n.id);
+        }
+      };
+    });
+
+    var sites = S.map(function (s) {
+      var info = siteInfo[s.id];
+      var nd = info.nd;
+      var t = tone(nd.ms);
+      var sel = fSite === s.id;
+      var hl = !sel && !!fNode && nd.id === fNode;
+      var isDragged = !!(drag && drag.siteId === s.id);
+      var on = sel || isDragged;
+      return {
+        host: s.host,
+        plug: isRule,
+        plugStyle: 'position: absolute; left: -8px; top: 15px; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; border: 3px solid ' + tones[t].main,
+        style: 'position: absolute; left: 900px; top: ' + (s.y - 23) + 'px; width: 196px; height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 12px; border-radius: 999px; font: inherit; color: #2A2340; text-align: left; user-select: none; touch-action: ' + (isRule ? 'none' : 'auto') + '; cursor: ' + (isRule ? (isDragged ? 'grabbing' : 'grab') : 'pointer') + '; background: ' + (on ? '#EFE9FC' : (hl ? '#F7F3FE' : '#FFFFFF')) + '; border: 2px solid ' + (on ? '#5B3FB0' : (hl ? '#CDBEF4' : '#ECE5F8')) + '; box-shadow: 0 4px 14px rgba(91,63,176,0.06)',
+        c: cat(furs[nd.fur], { mini: true }),
+        aria: s.host + ', via ' + nd.name,
+        pressed: sel ? 'true' : 'false',
+        pick: function () { if (self._justDragged) return; self.toggleFocus('site', s.id); },
+        down: function (e) { self.dragStart(s.id, e); },
+        move: function (e) { self.dragMove(e); },
+        up: function (e) { self.dragEnd(e); },
+        cancel: function () { self.dragCancel(); }
+      };
+    });
+
+    var dragD = '', dragX = 0, dragY = 0;
+    if (drag) {
+      var ds = siteInfo[drag.siteId] ? siteInfo[drag.siteId].site : S[0];
+      var px = Math.max(0, Math.min(this.W, drag.x));
+      var py = Math.max(0, Math.min(this.H, drag.y));
+      if (drag.over && byId[drag.over]) { px = byId[drag.over].x + 42; py = byId[drag.over].y; }
+      var mx = Math.round((px + SX) / 2);
+      dragD = 'M' + SX + ' ' + ds.y + ' C ' + mx + ' ' + ds.y + ', ' + mx + ' ' + Math.round(py) + ', ' + Math.round(px) + ' ' + Math.round(py);
+      dragX = Math.round(px);
+      dragY = Math.round(py);
+    }
+
+    var chipColors = {
+      'DOMAIN-SUFFIX': ['#EFE9FC', '#4A2F9E'],
+      'DOMAIN-KEYWORD': ['#FFF0E1', '#8A4A10'],
+      'GEOSITE': ['#E3F6EE', '#1F6B50'],
+      'MATCH': ['#EEEDF2', '#4A4560']
+    };
+    var rules = allRules.map(function (r, i) {
+      var tn = byId[r.target] || N[0];
+      var count = 0;
+      S.forEach(function (s) { if (siteInfo[s.id].m.rule.id === r.id) count++; });
+      var hl = isRule && ((fSite && siteInfo[fSite] && siteInfo[fSite].m.rule.id === r.id) || (fNode && r.target === fNode));
+      var cc = chipColors[r.type];
+      return {
+        n: i + 1,
+        type: r.type,
+        valueLabel: r.type === 'MATCH' ? 'everything else' : r.value,
+        target: r.target,
+        custom: r.custom,
+        aria: 'Cat for rule ' + (i + 1),
+        disabled: !isRule,
+        hits: isRule ? (count === 1 ? '1 site' : count + ' sites') : '—',
+        c: cat(furs[tn.fur], { mini: true }),
+        chipStyle: 'flex: none; font-size: 12px; font-weight: 800; letter-spacing: 0.3px; padding: 4px 10px; border-radius: 999px; background: ' + cc[0] + '; color: ' + cc[1],
+        rowStyle: 'display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 8px 12px; min-height: 60px; box-sizing: border-box; border-radius: 18px; background: ' + (hl ? '#EFE9FC' : (r.custom ? '#FCFAFF' : '#FBF9FE')) + '; border: 2px ' + (r.custom ? 'dashed ' : 'solid ') + (hl ? '#B9A8EC' : (r.custom ? '#D9CEF3' : '#F0EBF9')) + '; opacity: ' + (isRule ? 1 : 0.5),
+        change: function (e) { var v = e && e.target ? e.target.value : r.target; self.setRuleTarget(r.id, r.custom, v); },
+        remove: function () { self.removeCustom(r.id); },
+        removeAria: 'Remove rule ' + (i + 1)
+      };
+    });
+
+    var rawHost = String(st.testHost || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').split('/')[0];
+    var tm = rawHost ? this.matchIn(allRules, rawHost) : null;
+    var tnode = tm ? (byId[nodeFor(tm.rule)] || N[0]) : N[0];
+    var test = {
+      has: !!tm,
+      ruleLabel: tm ? (isRule ? ('#' + tm.n + ' ' + tm.rule.type) : (mode === 'global' ? 'GLOBAL' : 'DIRECT')) : '',
+      nodeName: tnode.name,
+      c: cat(furs[tnode.fur], { mini: true })
+    };
+
+    var maxLoad = 0;
+    N.forEach(function (n) { if (load[n.id].kb > maxLoad) maxLoad = load[n.id].kb; });
+    var overview = N.map(function (n) {
+      var kb = load[n.id].kb;
+      var t = tone(n.ms);
+      var pct = maxLoad ? Math.max(kb > 0 ? 4 : 0, Math.round(100 * kb / maxLoad)) : 0;
+      return {
+        name: n.name,
+        traffic: kb > 0 ? fmt(kb) : 'Napping',
+        aria: n.name + ', ' + (kb > 0 ? fmt(kb) : 'napping'),
+        bar: 'display: block; height: 100%; border-radius: 999px; background: ' + tones[t].main + '; width: ' + pct + '%; transition: width .9s ease',
+        c: cat(furs[n.fur], { mini: true, sleep: kb === 0 }),
+        pick: function () { self.setState({ focusType: 'node', focusId: n.id }); }
+      };
+    });
+
+    var siteKey = fSite && siteInfo[fSite] ? fSite : S[0].id;
+    var si = siteInfo[siteKey];
+    var siteD = {
+      host: si.site.host,
+      letter: si.site.host.charAt(0).toUpperCase(),
+      ruleLabel: isRule ? ('#' + si.m.n + ' ' + si.m.rule.type + (si.m.rule.value ? ', ' + si.m.rule.value : '')) : (mode === 'global' ? 'GLOBAL' : 'DIRECT'),
+      traffic: fmt(si.kb),
+      ms: si.nd.ms,
+      nodeName: si.nd.name,
+      picks: N.map(function (n) {
+        var on = si.nd.id === n.id;
+        return {
+          c: cat(furs[n.fur], { mini: true }),
+          pressed: on ? 'true' : 'false',
+          disabled: !isRule,
+          aria: 'Route via ' + n.name,
+          style: 'width: 52px; height: 52px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; cursor: ' + (isRule ? 'pointer' : 'default') + '; background: ' + (on ? '#EFE9FC' : '#FBF9FE') + '; border: 3px solid ' + (on ? '#5B3FB0' : '#ECE5F8') + '; opacity: ' + (isRule || on ? 1 : 0.45),
+          pick: function () { self.assign(si.site.id, n.id); }
+        };
+      })
+    };
+
+    var nnId = fNode || focusSiteNode || 'tokyo';
+    var nn = byId[nnId] || N[0];
+    var carried = load[nn.id].list;
+    var nodeD = {
+      name: nn.name,
+      breed: nn.breed,
+      ms: nn.ms,
+      traffic: fmt(load[nn.id].kb),
+      countLabel: carried.length === 1 ? '1 website' : carried.length + ' websites',
+      empty: carried.length === 0,
+      c: cat(furs[nn.fur], { collar: tones[tone(nn.ms)].main, sleep: carried.length === 0 }),
+      sites: carried.map(function (x) {
+        return {
+          host: x.site.host,
+          traffic: fmt(x.kb),
+          rule: isRule ? ('#' + x.m.n + ' ' + x.m.rule.type) : (mode === 'global' ? 'GLOBAL' : 'DIRECT'),
+          pick: function () { self.setState({ focusType: 'site', focusId: x.site.id }); }
+        };
+      })
+    };
+
+    var modes = [
+      { id: 'rule', label: 'Rule' },
+      { id: 'global', label: 'Global' },
+      { id: 'direct', label: 'Direct' }
+    ].map(function (m) {
+      var on = m.id === mode;
+      return {
+        label: m.label,
+        pressed: on ? 'true' : 'false',
+        style: 'min-height: 44px; border: none; border-radius: 999px; padding: 8px 18px; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; background: ' + (on ? '#5B3FB0' : 'transparent') + '; color: ' + (on ? '#FFFFFF' : '#2A2340'),
+        pick: function () { self.setState({ mode: m.id, drag: null }); }
+      };
+    });
+
+    var navs = [
+      { id: 'route', label: 'Routing', c: '#8C72E0' },
+      { id: 'proxies', label: 'Proxies', c: '#3FA57F' },
+      { id: 'rules', label: 'Rules', c: '#F29A4A' },
+      { id: 'logs', label: 'Logs', c: '#E2607A' },
+      { id: 'settings', label: 'Settings', c: '#9C88D8' }
+    ].map(function (n) {
+      var on = n.id === st.nav;
+      return {
+        label: n.label, c: n.c,
+        current: on ? 'page' : 'false',
+        style: 'display: flex; align-items: center; gap: 12px; min-height: 48px; width: 100%; border: none; border-radius: 18px; padding: 8px 14px; font: inherit; color: #2A2340; cursor: pointer; text-align: left; background: ' + (on ? '#FFFFFF' : 'transparent') + '; box-shadow: ' + (on ? '0 6px 20px rgba(91,63,176,0.10)' : 'none'),
+        pick: function () { self.setState({ nav: n.id }); }
+      };
+    });
+
+    function statBg(bg) { return 'width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: ' + bg; }
+    var busyCount = N.filter(function (n) { return load[n.id].list.length > 0; }).length;
+    var stats = [
+      { label: 'Upload', value: fmt(total * 0.07), c: '#8C72E0', bg: statBg('#EFEAFB') },
+      { label: 'Download', value: fmt(total), c: '#3FA57F', bg: statBg('#E3F6EE') },
+      { label: 'Websites', value: String(S.length), c: '#F29A4A', bg: statBg('#FFF0E1') },
+      { label: 'Cats working', value: busyCount + ' / ' + N.length, c: '#E2607A', bg: statBg('#FFE8ED') }
+    ];
+
+    var gNode = byId[st.globalNode] || N[0];
+    var sys = st.sys;
+    return {
+      navs: navs, modes: modes, stats: stats,
+      logo: cat(furs.lilac),
+      core: cat(furs.lilac),
+      trunkW: bandW(total).toFixed(1),
+      trunks: trunks, routes: routes, couriers: couriers, nodes: nodes, sites: sites,
+      dragging: dragging, dragD: dragD, dragX: dragX, dragY: dragY,
+      hasFocus: hasFocus,
+      clearFocus: function () { self.setState({ focusType: null, focusId: null }); },
+      isRule: isRule,
+      notRule: !isRule,
+      skipNote: mode === 'global' ? 'Skipped · all via ' + gNode.name : 'Skipped · all direct',
+      rules: rules,
+      test: test,
+      testHost: st.testHost,
+      onTest: function (e) { self.setState({ testHost: e && e.target ? e.target.value : '' }); },
+      showOverview: !hasFocus,
+      overview: overview,
+      isSite: !!fSite,
+      isNode: !!fNode,
+      siteD: siteD,
+      nodeD: nodeD,
+      resetRules: function () { self.setState({ targets: Object.assign({}, self.DEFAULT_TARGETS), custom: [] }); },
+      sysPressed: sys ? 'true' : 'false',
+      sysStyle: 'display: flex; align-items: center; gap: 10px; min-height: 44px; border: none; border-radius: 999px; padding: 6px 16px 6px 8px; font: inherit; font-weight: 800; font-size: 14px; color: #2A2340; background: #FFFFFF; cursor: pointer; box-shadow: 0 6px 24px rgba(91,63,176,0.08)',
+      sysTrack: 'position: relative; width: 48px; height: 28px; border-radius: 999px; display: inline-block; background: ' + (sys ? '#3FA57F' : '#C9C2D8'),
+      sysKnob: 'position: absolute; top: 3px; left: ' + (sys ? 23 : 3) + 'px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF',
+      toggleSys: function () { self.setState({ sys: !sys }); },
+      testLabel: st.testing ? 'Testing…' : 'Test latency',
+      test2: function () {
+        self.setState({ testing: true });
+        if (self._timer) clearTimeout(self._timer);
+        self._timer = setTimeout(function () { self.setState({ testing: false }); }, 1400);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

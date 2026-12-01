@@ -1,44 +1,52 @@
-import { useState } from 'react';
-import { BUILTIN_POLICIES, type ClashConfig } from '../lib/clashConfig';
+import { useMemo, useRef, useState } from 'react';
+import { BUILTIN_POLICIES, configMap, policyKey, rulePolicyKey, type ClashConfig } from '../lib/clashConfig';
 import { RULE_CHIP } from '../theme';
 import { Cat } from './Cat';
+import { ConfigMap } from './ConfigMap';
 import { cx } from './cx';
-import { ArrowIcon } from './icons';
+import { BasketIcon } from './icons';
 
 export function ConfigPreview({ name, config }: { name: string; config: ClashConfig }) {
-  const { groups, nodes, rules, mode } = config;
-  const counts = [
-    [rules.length, 'rule'],
-    [groups.length, 'group'],
-    [nodes.length, 'node'],
-    [config.providers.length, 'provider'],
-  ] as const;
+  const { rules, mode } = config;
+  const map = useMemo(() => configMap(config), [config]);
   const [query, setQuery] = useState('');
-  const [target, setTarget] = useState(groups[0]?.name ?? rules[0]?.target ?? nodes[0]?.name ?? 'DIRECT');
+  const [scope, setScope] = useState('');
   const [ruleNum, setRuleNum] = useState<number | null>(null);
-  const selectedRule = rules.find((rule) => rule.num === ruleNum);
-  const subRule = selectedRule?.type === 'SUB-RULE';
-  const groupByName = new Map(groups.map((group) => [group.name, group]));
-  const nodeByName = new Map(nodes.map((node) => [node.name, node]));
-  const group = subRule ? undefined : groupByName.get(target);
-  const node = subRule ? undefined : nodeByName.get(target);
-  const builtIn = !subRule && BUILTIN_POLICIES.includes(target);
-  let policyType = 'Unresolved target';
-  if (group) policyType = group.type || 'Group';
-  else if (node) policyType = node.type || 'Node';
-  else if (subRule) policyType = 'Sub-rule';
-  else if (builtIn) policyType = 'Built-in';
-  const otherTargets = [...new Set(rules.map((rule) => rule.target))].filter(
-    (name) => name && !groupByName.has(name) && !nodeByName.has(name) && !BUILTIN_POLICIES.includes(name),
-  );
-  const search = query.trim().toLowerCase();
-  const visibleRules = rules.filter(({ num, type, value, target, options }) =>
-    ['#' + num, type, value, target, ...options].some((field) => field.toLowerCase().includes(search)),
-  );
+  const inspector = useRef<HTMLDivElement>(null);
 
-  function inspectPolicy(name: string) {
-    setTarget(name);
+  const selectedRule = rules.find((rule) => rule.num === ruleNum);
+  const active = selectedRule ? rulePolicyKey(selectedRule) : scope;
+  const lane = map.lanes.find((item) => item.id === active);
+  const target = lane?.name ?? active.slice('policy:'.length);
+  const group = lane?.subRule ? undefined : map.groups.get(target);
+  const node = lane?.subRule ? undefined : map.nodes.get(target);
+  const dialer = node?.via;
+  let kind = 'Reference';
+  if (group) kind = group.type || 'Group';
+  else if (node) kind = node.type || 'Node';
+  else if (lane?.subRule) kind = 'Sub-rule';
+  else if (BUILTIN_POLICIES.includes(target)) kind = 'Built-in';
+
+  const search = query.trim().toLowerCase();
+  const visibleRules = rules.filter((rule) => {
+    if (scope && rulePolicyKey(rule) !== scope) return false;
+    const { num, type, value, target, options } = rule;
+    return !search || [`#${num}`, type, value, target, ...options].some((field) => field.toLowerCase().includes(search));
+  });
+
+  const other = new Map(BUILTIN_POLICIES.map((name) => [policyKey(name), name]));
+  for (const { id, name, subRule } of map.lanes) {
+    if (subRule || (!map.groups.has(name) && !map.nodes.has(name))) {
+      other.set(id, subRule ? `${name} (sub-rule)` : name || 'Unknown target');
+    }
+  }
+  for (const name of [...map.groups.keys(), ...map.nodes.keys()]) other.delete(policyKey(name));
+  if (active && !lane && !group && !node && !other.has(active)) other.set(active, target);
+
+  function inspect(id: string) {
+    setScope(id);
     setRuleNum(null);
+    setQuery('');
   }
 
   return (
@@ -51,12 +59,27 @@ export function ConfigPreview({ name, config }: { name: string; config: ClashCon
         </div>
       </div>
       <div className="mc-config__counts mc-small mc-muted">
-        {counts.map(([count, label]) => <span key={label}>{count} {label}{count === 1 ? '' : 's'}</span>)}
+        <span>{rules.length} {rules.length === 1 ? 'rule' : 'rules'}</span>
+        <span>{config.groups.length} {config.groups.length === 1 ? 'group' : 'groups'}</span>
+        <span>{config.nodes.length} {config.nodes.length === 1 ? 'node' : 'nodes'}</span>
+        <span>{config.providers.length} {config.providers.length === 1 ? 'provider' : 'providers'}</span>
       </div>
 
-      <div className="mc-config__map">
-        <section className="mc-config__column" aria-labelledby="config-rules">
-          <h3 className="mc-display mc-h2 mc-h2--sm" id="config-rules">Rules</h3>
+      <ConfigMap map={map} active={active} onInspect={(id) => {
+        inspect(id);
+        inspector.current?.scrollIntoView({ block: 'nearest' });
+      }} />
+
+      <div ref={inspector} className="mc-config__inspect">
+        <section className="mc-config__column" aria-label="Rules in file order">
+          <div className="mc-config__inspect-head">
+            <h3 className="mc-display mc-h2 mc-h2--sm">Rules</h3>
+            {scope && (
+              <button type="button" className="mc-btn mc-btn--ghost mc-btn--sm" onClick={() => inspect('')}>
+                Show all rules
+              </button>
+            )}
+          </div>
           <input
             type="search"
             className="mc-config__field"
@@ -76,10 +99,7 @@ export function ConfigPreview({ name, config }: { name: string; config: ClashCon
                       className={cx('mc-gate mc-config__gate', ruleNum === rule.num && 'is-lit')}
                       aria-pressed={ruleNum === rule.num}
                       title={[rule.type, rule.value, rule.target, ...rule.options].filter(Boolean).join(' · ')}
-                      onClick={() => {
-                        setRuleNum(rule.num);
-                        setTarget(rule.target);
-                      }}
+                      onClick={() => setRuleNum(rule.num)}
                     >
                       <span className="mc-gate__num" style={{ background: chip?.bg, color: chip?.ink }}>{rule.num}</span>
                       <span className="mc-config__rule-text">
@@ -91,80 +111,78 @@ export function ConfigPreview({ name, config }: { name: string; config: ClashCon
                 );
               })}
             </ol>
-          ) : <p className="mc-small mc-muted">{query ? 'No matching rules' : 'No rules in file'}</p>}
-        </section>
-
-        <span className="mc-config__arrow" aria-hidden="true"><ArrowIcon /></span>
-
-        <section className="mc-config__column" aria-labelledby="config-policy">
-          <h3 className="mc-display mc-h2 mc-h2--sm" id="config-policy">Policy</h3>
-          <select
-            className="mc-config__field"
-            aria-label="Inspect policy"
-            value={target}
-            onChange={(event) => inspectPolicy(event.currentTarget.value)}
-          >
-            {!target && <option value="" disabled>Unknown</option>}
-            {groups.length > 0 && (
-              <optgroup label="Groups">
-                {groups.map((item) => <option key={item.name}>{item.name}</option>)}
-              </optgroup>
-            )}
-            {nodes.length > 0 && (
-              <optgroup label="Nodes">
-                {nodes.map((item) => <option key={item.name}>{item.name}</option>)}
-              </optgroup>
-            )}
-            <optgroup label="Built-in">
-              {BUILTIN_POLICIES.filter((name) => !groupByName.has(name) && !nodeByName.has(name)).map(
-                (name) => <option key={name}>{name}</option>,
-              )}
-            </optgroup>
-            {otherTargets.length > 0 && (
-              <optgroup label="Other targets">
-                {otherTargets.map((name) => <option key={name}>{name}</option>)}
-              </optgroup>
-            )}
-          </select>
-          <div className={cx('mc-config__policy', !!group && 'mc-basket mc-config__basket')}>
-            {!group && <Cat fur={target === 'DIRECT' ? 'white' : 'grey'} size={48} whiskers />}
-            <strong className="mc-display">{target || 'Unknown target'}</strong>
-            <span className="mc-small mc-muted">{policyType}</span>
-            {group && <span className="mc-basket__wicker" aria-hidden="true" />}
-          </div>
-          {selectedRule && (
-            <div className="mc-config__selection">
-              <strong className="mc-strong">#{selectedRule.num} {selectedRule.type}</strong>
-              {selectedRule.value && <code>{selectedRule.value}</code>}
-              {selectedRule.options.length > 0 && <code>{selectedRule.options.join(', ')}</code>}
-            </div>
+          ) : (
+            <p className="mc-small mc-muted">
+              {query ? 'No matching rules' : scope ? 'No rules target this policy' : 'No rules in file'}
+            </p>
           )}
         </section>
 
-        <span className="mc-config__arrow" aria-hidden="true"><ArrowIcon /></span>
-
-        <section className="mc-config__column" aria-labelledby="config-members">
-          <h3 className="mc-display mc-h2 mc-h2--sm" id="config-members">Members</h3>
-          {group ? (
+        <section className="mc-config__column" aria-label="Policy details">
+          <div className="mc-config__inspect-head">
+            <h3 className="mc-display mc-h2 mc-h2--sm">Details</h3>
+          </div>
+          <select
+            className="mc-config__field"
+            aria-label="Inspect policy"
+            value={active}
+            onChange={(event) => inspect(event.currentTarget.value)}
+          >
+            <option value="">All policies</option>
+            {config.groups.length > 0 && (
+              <optgroup label="Groups">
+                {config.groups.map(({ name }) => <option key={name} value={policyKey(name)}>{name}</option>)}
+              </optgroup>
+            )}
+            {config.nodes.length > 0 && (
+              <optgroup label="Nodes">
+                {config.nodes.map(({ name }) => <option key={name} value={policyKey(name)}>{name}</option>)}
+              </optgroup>
+            )}
+            {other.size > 0 && (
+              <optgroup label="Other targets">
+                {[...other].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </optgroup>
+            )}
+          </select>
+          {active && (
+            <div className="mc-config__selection">
+              <strong className="mc-display">{target || 'Unknown target'}</strong>
+              <span className="mc-small mc-muted">{kind}</span>
+              {selectedRule && (
+                <>
+                  <strong className="mc-strong">#{selectedRule.num} {selectedRule.type}</strong>
+                  {selectedRule.value && <code>{selectedRule.value}</code>}
+                  {selectedRule.options.length > 0 && <code>{selectedRule.options.join(', ')}</code>}
+                </>
+              )}
+              {dialer && (
+                <button type="button" className="mc-config__member" onClick={() => inspect(policyKey(dialer))}>
+                  Via {dialer}
+                </button>
+              )}
+            </div>
+          )}
+          {group && (
             <>
               <div className="mc-config__members">
                 {group.members.map((member) => {
-                  const memberGroup = groupByName.has(member);
-                  const memberNode = nodeByName.get(member);
-                  const memberBuiltIn = BUILTIN_POLICIES.includes(member);
-                  let kind = 'Reference';
-                  if (memberGroup) kind = 'Group';
-                  else if (memberNode) kind = memberNode.type || 'Node';
-                  else if (memberBuiltIn) kind = 'Built-in';
+                  const nested = map.groups.has(member);
+                  const node = map.nodes.get(member);
+                  const builtIn = BUILTIN_POLICIES.includes(member);
+                  let type = 'Reference';
+                  if (nested) type = 'Group';
+                  else if (node) type = node.type || 'Node';
+                  else if (builtIn) type = 'Built-in';
                   const label = (
                     <>
-                      {!memberGroup && <Cat fur={member === 'DIRECT' ? 'white' : 'grey'} size={22} mini />}
+                      {nested ? <BasketIcon /> : <Cat fur={member === 'DIRECT' ? 'white' : 'grey'} size={22} mini />}
                       <span>{member}</span>
-                      <span className="mc-small mc-muted">{kind}{member === group.defaultMember ? ' · Default' : ''}</span>
+                      <span className="mc-small mc-muted">{type}{member === group.defaultMember ? ' · Default' : ''}</span>
                     </>
                   );
-                  return memberGroup || memberNode || memberBuiltIn ? (
-                    <button key={member} type="button" className="mc-config__member" onClick={() => inspectPolicy(member)}>
+                  return nested || node || builtIn ? (
+                    <button key={member} type="button" className="mc-config__member" onClick={() => inspect(policyKey(member))}>
                       {label}
                     </button>
                   ) : <div key={member} className="mc-config__member">{label}</div>;
@@ -182,7 +200,7 @@ export function ConfigPreview({ name, config }: { name: string; config: ClashCon
                 </div>
               )}
             </>
-          ) : <p className="mc-small mc-muted">Select a group to see its members.</p>}
+          )}
         </section>
       </div>
     </section>

@@ -19,8 +19,9 @@ After changing the code, rebuild it with `npm run preview:html` and commit the n
 
 ## Inspect a local Clash config
 
-Choose **Open config** and select a Clash or mihomo `.yaml` / `.yml` file. Search the rules,
-click a rule to see its target, or select a policy to inspect its members. The app reads the
+Choose **Open config** and select a Clash or mihomo `.yaml` / `.yml` file. The routing map
+shows all policy groups, rule counts by target and member previews. Click a count to filter
+the ordered rules below the map, or click a member to inspect it. The app reads the
 file in the browser and displays configuration only. It keeps the preview in memory and
 never changes the original file, contacts the core, or downloads providers. **Back to demo**
 closes the config preview.

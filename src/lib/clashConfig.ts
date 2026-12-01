@@ -1,11 +1,15 @@
 import { isMap, parseDocument } from 'yaml';
 
-interface Node {
+interface NamedPolicy {
   name: string;
   type: string;
 }
 
-interface Group extends Node {
+interface Node extends NamedPolicy {
+  via?: string;
+}
+
+interface Group extends NamedPolicy {
   members: string[];
   providers: string[];
   includeProxies: boolean;
@@ -31,6 +35,46 @@ export interface ClashConfig {
 
 export const BUILTIN_POLICIES = ['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'PASS-RULE', 'COMPATIBLE', 'GLOBAL'];
 
+export interface ConfigLane {
+  id: string;
+  name: string;
+  subRule: boolean;
+  count: number;
+}
+
+export const policyKey = (name: string) => `policy:${name}`;
+export const rulePolicyKey = (rule: ConfigRule) =>
+  rule.type === 'SUB-RULE' ? `sub-rule:${rule.target}` : policyKey(rule.target);
+
+export function configMap(config: ClashConfig) {
+  const groups = new Map(config.groups.map((group) => [group.name, group]));
+  const nodes = new Map(config.nodes.map((node) => [node.name, node]));
+  const lanes = new Map<string, ConfigLane>();
+
+  for (const name of groups.keys()) {
+    const id = policyKey(name);
+    lanes.set(id, { id, name, subRule: false, count: 0 });
+  }
+  for (const rule of config.rules) {
+    const id = rulePolicyKey(rule);
+    const lane = lanes.get(id);
+    if (lane) lane.count++;
+    else lanes.set(id, { id, name: rule.target, subRule: rule.type === 'SUB-RULE', count: 1 });
+  }
+  if (lanes.size === 0) {
+    for (const name of nodes.keys()) {
+      const id = policyKey(name);
+      lanes.set(id, { id, name, subRule: false, count: 0 });
+    }
+  }
+  const direct = lanes.get(policyKey('DIRECT'));
+  if (direct) {
+    lanes.delete(direct.id);
+    lanes.set(direct.id, direct);
+  }
+  return { lanes: [...lanes.values()], groups, nodes };
+}
+
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const string = (value: unknown) => typeof value === 'string' ? value.trim() : '';
@@ -55,10 +99,10 @@ export function parseClashConfig(text: string): ClashConfig {
   if (doc.errors.length || !isMap(doc.contents)) throw new Error('Invalid YAML');
 
   const data = record(doc.toJS());
-  const nodes = array(data.proxies).map(record).map((item) => ({
-    name: string(item.name),
-    type: string(item.type),
-  })).filter((item) => item.name);
+  const nodes = array(data.proxies).map(record).map((item) => {
+    const via = string(item['dialer-proxy']);
+    return { name: string(item.name), type: string(item.type), ...(via && { via }) };
+  }).filter((item) => item.name);
   const groups = array(data['proxy-groups']).map(record).map((item) => ({
     name: string(item.name),
     type: string(item.type),

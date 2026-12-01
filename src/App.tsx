@@ -70,7 +70,7 @@ export default function App() {
   );
 
   return (
-    <div className="mc-app">
+    <div className={profile ? 'mc-app mc-app--config' : 'mc-app'}>
       <FurFilter />
       <BackgroundPaws />
       <Sidebar nav={state.nav} showProfile={!profile} onNav={(nav) => dispatch({ type: 'setNav', nav })} />

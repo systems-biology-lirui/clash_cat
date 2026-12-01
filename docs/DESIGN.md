@@ -184,7 +184,8 @@ band paths morph over 0.45 s (CSS `d` transition).
 | Rule / Global / Direct | proxy mode | done |
 | Test a domain | which gate catches it → group → cat | done |
 | **Open config** | inspect a local Clash YAML file in a read-only map | done |
-| Click an imported rule or group member | inspect its configured target and members | done |
+| Click a rule count or basket on the config map | inspect that target's rules | done |
+| Click a configured member or dialer reference | inspect the referenced node or group | done |
 | Drag a gate up or down | reorder rules | todo |
 | Long-press a cat | test that cat's latency | todo |
 | Drag a cat into another basket | add it to that group (needs a config write) | todo |
@@ -205,11 +206,12 @@ band paths morph over 0.45 s (CSS `d` transition).
 
 ### Config preview
 
-Open a local YAML file to see its numbered rules, policy baskets and member cats. Search
-keeps the original rule numbers. Clicking a rule follows its target, and clicking a nested
-group follows that reference. The preview shows the declarations in the file, including
-explicit defaults and provider names. Live selections, latency and traffic require a core
-connection and are absent here. Returning to the demo closes the file preview.
+Open a local YAML file to see all policy baskets and the configured rule targets together.
+Each gate counts rules pointing at one target. Equal-width lines represent configuration
+references, with a dashed line for DIRECT. Group rows also show member icons and provider
+references. Clicking a gate or basket filters the ordered Rules list below the map. Search
+keeps the original rule numbers. Member and dialer links open the referenced policy's details.
+Live selections, latency and traffic require a core connection and are absent here.
 
 ### Modes
 

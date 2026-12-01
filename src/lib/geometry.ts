@@ -70,6 +70,19 @@ export const MAP = {
   ctrl: { fan: 255, gate: 526, site: 764, bypass: 411 },
 } as const;
 
+export const CONFIG_MAP = {
+  rowHeight: 72,
+  previewMembers: 3,
+  fanWidth: 100,
+} as const;
+
+/** An imported-rule connection from the Rules cat to a target row. */
+export function configFanPath(height: number, row: number): string {
+  const cy = height / 2;
+  const y = (row + 0.5) * CONFIG_MAP.rowHeight;
+  return `M${CONFIG_MAP.fanWidth / 2} ${cy} C76 ${cy}, 74 ${y}, ${CONFIG_MAP.fanWidth} ${y}`;
+}
+
 /** Left edge of a policy cat: where its incoming bands end. */
 export const CAT_IN_X = MAP.catX - MAP.catSize / 2;
 /** Right edge of a policy cat: where its outgoing bands start. */

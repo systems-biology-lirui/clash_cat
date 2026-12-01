@@ -203,5 +203,5 @@ rule-sets, subscriptions, system proxy. Don't change the demo Routing page beyon
 List what you built, which assets and components you reused, every new token, coat, icon or
 dependency you added and why, and anything from this brief you could not do.
 
-Write "Claude" and "Codex" as plain words. Don't @-mention `claude` (an unrelated GitHub
-account) or `@codex` (it starts a Codex cloud task, which this repo is not set up for).
+Write "Claude" as a plain word: an @-mention of it notifies an unrelated GitHub account. You
+don't need to mention anyone; Claude reads the PR on a schedule and starts your next task.

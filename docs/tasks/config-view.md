@@ -20,9 +20,9 @@ proxy settings and mihomo core are never touched.
    to `127.0.0.1`, `localhost` or LAN addresses; never load subscription, provider or rule-set
    URLs; no latency tests. It must work offline from `preview/index.html` (`file://`).
 2. **Keep only what is drawn (allowlist).** At parse time keep only:
-   - proxies: `name`, `type`
+   - proxies: `name`, `type`, `dialer-proxy` (kept as `via`: a proxy or group name)
    - proxy groups: `name`, `type`, `proxies` (member names), `use` (provider names), `filter`,
-     `exclude-filter`, `include-all*` flags
+     `exclude-filter`, `include-all*` flags, `default-selected` (a member name)
    - proxy providers and rule providers: the map key (name) and `behavior`
    - rules: the rule lines
    - top level: `mode`
@@ -32,8 +32,38 @@ proxy settings and mihomo core are never touched.
    state, `localStorage` or anywhere else, and don't log it.
 3. **Never commit a real config.** This repository is public. Develop and test with
    [`fixtures/sample-config.yaml`](../../fixtures/sample-config.yaml) (all fake).
-4. **No new dependencies.** The YAML parser (`yaml`) is already in `package.json` (Codex cloud
-   agents have no internet by default, so it was added for you). Nothing else.
+4. **Dependencies:** the YAML parser (`yaml`) is already in `package.json`. The only other
+   additions allowed are the self-hosted fonts `@fontsource-variable/fredoka` and
+   `@fontsource-variable/nunito` (SIL OFL), see "Fonts" below. Nothing else.
+
+## Fonts: zero requests, same look
+
+Fredoka and Nunito are part of the v0.5 look, so keep them, but self-host them: import the
+Latin subsets of the two Fontsource packages in `src/main.tsx`, remove the Google Fonts `<link>`
+tags from `index.html`, and inline the `.woff2` files as data URIs in the single-file preview
+(Vite `build.assetsInlineLimit`, or extend `scripts/build-preview.mjs` to inline `url(…)` assets).
+Opening `preview/index.html` must make **zero** requests. Keep these fallbacks: display
+`Fredoka, ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif`; body
+`Nunito, system-ui, sans-serif`. CJK and emoji names fall back to system fonts.
+
+## Decisions from review (round 1, PR #2)
+
+- **First screen = the v0.5 map** with rule blocks and sample host paths. Show each basket's
+  rule count on its name line ("🤖 AI · 5 rules"), but order baskets by first use, not by count.
+  The prototype's per-target list becomes the Details **overview** (Inspect depth), not the map.
+- **Baskets are rule targets only.** Groups that no rule targets directly (for example region
+  groups) appear as basket chips inside their parents and in Details.
+- **Front cat wording:** `select` → `default-selected` if it is a member, otherwise the first
+  member, tagged "default". `url-test`, `fallback`, `load-balance` → the first member as a
+  "candidate", tagged "auto", drawn with a dashed ring. Never call it "active" or "in use": the
+  live pick can differ (dashboard choice, `profile.store-selected` cache).
+- **`dialer-proxy`:** show it in Details as "Via <name>" (clickable). Not on the map in v1.
+- **Colours:** coats round-robin from `FURS` (not white or lilac); `COAT_COLORS` everywhere, so a
+  cat has the same colour in every place. No grey-for-everything.
+- **Placement:** the sidebar "Config" page with the empty state from this brief. The demo's mode
+  switch and System proxy toggle stay on the Routing page only.
+- **Tokens, not new hex colours** in CSS (`--mc-line-accent` for connectors; add a token such as
+  `--mc-danger` for errors if needed).
 
 ## Where it lives
 
@@ -155,7 +185,8 @@ draw one bypass band to a "GLOBAL" basket and show its pick as unknown. Don't gu
   - evaluation: the three examples above, and `AND((DST-PORT,443),(NETWORK,UDP))` → `no`
 - [ ] `grep -rnE "fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon" src/` finds nothing.
 - [ ] `npm run preview:html` was run and `preview/index.html` is committed; the Config page works
-  from it offline, with "Try sample".
+  from it offline, with "Try sample", and opening it makes zero network requests (fonts inlined).
+- [ ] A fixture-based privacy test exists (the inline-YAML test alone is not enough).
 - [ ] DESIGN.md gets a short section "Config view" (what it shows, and what it cannot know
   offline); the gesture table and cat states list the new pieces (cat flap, basket chip, provider
   chip); ASSETS.md lists any new asset.
@@ -171,3 +202,6 @@ rule-sets, subscriptions, system proxy. Don't change the demo Routing page beyon
 
 List what you built, which assets and components you reused, every new token, coat, icon or
 dependency you added and why, and anything from this brief you could not do.
+
+Write "Claude" and "Codex" as plain words. Don't @-mention `claude` (an unrelated GitHub
+account) or `@codex` (it starts a Codex cloud task, which this repo is not set up for).

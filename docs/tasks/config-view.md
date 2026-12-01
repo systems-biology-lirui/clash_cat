@@ -32,7 +32,8 @@ proxy settings and mihomo core are never touched.
    state, `localStorage` or anywhere else, and don't log it.
 3. **Never commit a real config.** This repository is public. Develop and test with
    [`fixtures/sample-config.yaml`](../../fixtures/sample-config.yaml) (all fake).
-4. **One new dependency is allowed:** a YAML parser (`yaml` from npm). Nothing else.
+4. **No new dependencies.** The YAML parser (`yaml`) is already in `package.json` (Codex cloud
+   agents have no internet by default, so it was added for you). Nothing else.
 
 ## Where it lives
 

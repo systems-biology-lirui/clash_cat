@@ -1,7 +1,7 @@
 {
   "name": "clash-cat",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Meow Clash: a cute routing map for Clash / mihomo where kittens carry your traffic.",
   "type": "module",
   "engines": {
@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "preview:html": "vite build && node scripts/build-preview.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

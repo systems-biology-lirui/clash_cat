@@ -1,89 +1,167 @@
-import type { Point } from '../types';
+import { DIRECT_ID } from '../data/demo';
+import type { PolicyId, Point, ProxyGroup } from '../types';
 
 /**
- * The routing map uses a fixed 1100 x 650 coordinate space (CSS px).
- * Every position on the map is computed here, never hard-coded in components.
+ * The routing map uses a fixed 1100 px wide coordinate space (CSS px).
+ * Every position on the map comes from here; components never hard-code them.
  *
- *   You (laptop) ──> Rules (engine cat) ──> node cats (arc) ──> websites (column)
+ *   You ─ Rules cat ─ rule gates ─ baskets (groups) + DIRECT ─ website pills
+ *   x:    12–76       130–210      300–440      540–740 (cat at 640)    860–1080
  */
 export const MAP = {
   width: 1100,
-  height: 650,
-  /** Vertical centre line shared by the laptop, the trunk and the engine cat. */
-  centerY: 336,
-  /** Right edge of the laptop circle, where the trunk starts. */
-  deviceRight: 74,
-  deviceSize: 60,
-  engineLeft: 150,
-  /** Right edge of the engine cat, where node bands start. */
-  engineRight: 250,
-  engineSize: 100,
-  /** Node cats are drawn at this size; bands attach at their left/right edges. */
-  catSize: 84,
-  nodeTop: 88,
-  nodeBottom: 584,
-  nodeBaseX: 560,
-  /** How far the middle of the node arc bulges to the right. */
-  nodeBulge: 68,
-  siteLeft: 900,
-  siteWidth: 196,
-  siteHeight: 46,
-  siteTop: 48,
-  siteBottom: 612,
+  /** Height with every "+N more" bundle closed. Opening one can make the map taller. */
+  minHeight: 656,
+  /** Vertical centre of the laptop, the trunk and the Rules cat. */
+  centerY: 330,
+
+  laptopLeft: 12,
+  laptopWidth: 64,
+  laptopHeight: 56,
+  /** Right edge of the laptop, where the trunk starts. */
+  laptopRight: 76,
+
+  ruleCatLeft: 130,
+  ruleCatSize: 80,
+  /** Right edge of the Rules cat, where the bands fan out to the gates. */
+  ruleCatRight: 210,
+
+  gateLeft: 300,
+  gateRight: 440,
+
+  basketLeft: 540,
+  basketWidth: 200,
+  basketHeight: 150,
+  basketFirstTop: 16,
+  /** Distance from one basket top to the next. */
+  basketStep: 168,
+  /** Centre of the selected cat, measured from the basket top. */
+  basketCatY: 88,
+  /** Latency track (the basket rim), measured from the basket top. */
+  basketTrackY: 136,
+  trackLeft: 560,
+  trackWidth: 160,
+  /** Member heads on the track. */
+  headSize: 28,
+
+  /** Centre x of every policy cat (the selected cat of a basket, and DIRECT). */
+  catX: 640,
+  catSize: 56,
+  /** DIRECT cat centre, measured down from the bottom of the last basket. */
+  directGap: 88,
+
+  siteLeft: 860,
+  siteWidth: 220,
+  siteHeight: 38,
+  /** Centre-to-centre distance of pills in the same policy. */
+  siteSpacing: 44,
+  /** Extra space between the pills of two policies. */
+  siteGroupGap: 12,
+  siteTop: 36,
+  siteBottom: 630,
+  /** Pills shown per policy before the rest is bundled into "+N more". */
+  maxVisibleSites: 3,
+
+  /** Drop targets while dragging a pill. */
+  dropMargin: 12,
+  directDropRadius: 64,
+
+  /** x of the Bézier control points of each band segment. */
+  ctrl: { fan: 255, gate: 526, site: 764, bypass: 411 },
 } as const;
 
-const HALF_CAT = MAP.catSize / 2;
-const mid = (a: number, b: number) => Math.round((a + b) / 2);
+/** Left edge of a policy cat: where its incoming bands end. */
+export const CAT_IN_X = MAP.catX - MAP.catSize / 2;
+/** Right edge of a policy cat: where its outgoing bands start. */
+export const CAT_OUT_X = MAP.catX + MAP.catSize / 2;
 
-/** Centres of the node cats, spread on a gentle arc. */
-export function nodePositions(count: number): Point[] {
-  if (count <= 0) return [];
-  if (count === 1) return [{ x: MAP.nodeBaseX + MAP.nodeBulge, y: MAP.centerY }];
-  return Array.from({ length: count }, (_, i) => {
-    const t = i / (count - 1);
-    return {
-      x: Math.round(MAP.nodeBaseX + MAP.nodeBulge * Math.sin(Math.PI * t)),
-      y: Math.round(MAP.nodeTop + (MAP.nodeBottom - MAP.nodeTop) * t),
-    };
+/** A band with no length; bands that should vanish morph into this. */
+export const HIDDEN_PATH = `M${MAP.ruleCatRight} ${MAP.centerY} L ${MAP.ruleCatRight + 1} ${MAP.centerY}`;
+
+/** One decimal place keeps path strings short and stable. */
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+export interface PolicyLayout {
+  /** Basket top per group id. DIRECT has no basket. */
+  basketTop: Record<string, number>;
+  /** Centre y of the policy cat, per policy id (groups and DIRECT). */
+  anchor: Record<PolicyId, number>;
+  /** Map height when no bundle is open. */
+  baseHeight: number;
+}
+
+/** Baskets stack from the top; the DIRECT cat sits below the last basket. */
+export function policyLayout(groups: ProxyGroup[]): PolicyLayout {
+  const basketTop: Record<string, number> = {};
+  const anchor: Record<PolicyId, number> = {};
+  groups.forEach((group, i) => {
+    const top = MAP.basketFirstTop + i * MAP.basketStep;
+    basketTop[group.id] = top;
+    anchor[group.id] = top + MAP.basketCatY;
   });
+  const lastBottom =
+    groups.length > 0
+      ? MAP.basketFirstTop + (groups.length - 1) * MAP.basketStep + MAP.basketHeight
+      : MAP.centerY - MAP.directGap;
+  anchor[DIRECT_ID] = lastBottom + MAP.directGap;
+  return { basketTop, anchor, baseHeight: Math.max(MAP.minHeight, anchor[DIRECT_ID] + 66) };
 }
 
-/** Vertical centres of the website pills. */
-export function sitePositions(count: number): number[] {
-  if (count <= 0) return [];
-  if (count === 1) return [MAP.centerY];
-  return Array.from({ length: count }, (_, i) =>
-    Math.round(MAP.siteTop + ((MAP.siteBottom - MAP.siteTop) * i) / (count - 1)),
-  );
+/** Rule gates get smaller when there are many rules. */
+export function gateMetrics(count: number): { height: number; gap: number } {
+  return count <= 9 ? { height: 40, gap: 10 } : { height: 32, gap: 6 };
 }
 
-/** Laptop -> engine cat. */
+/** Centre y of each rule gate: a column centred on the Rules cat, kept inside the map. */
+export function gateCenters(count: number, mapHeight: number): number[] {
+  const { height, gap } = gateMetrics(count);
+  const total = count * height + Math.max(0, count - 1) * gap;
+  const top = Math.max(8, Math.min(mapHeight - 8 - total, Math.round(MAP.centerY - total / 2)));
+  return Array.from({ length: count }, (_, i) => top + i * (height + gap) + height / 2);
+}
+
+/** x of a member head on its basket track: faster cats sit further left. */
+export function trackX(position01: number): number {
+  return MAP.trackLeft + position01 * MAP.trackWidth;
+}
+
+// ---------- Band paths ----------
+
+/** Laptop -> Rules cat. */
 export function trunkPath(): string {
-  return `M${MAP.deviceRight} ${MAP.centerY} L ${MAP.engineRight} ${MAP.centerY}`;
+  return `M${MAP.laptopRight} ${MAP.centerY} L ${MAP.ruleCatLeft} ${MAP.centerY}`;
 }
 
-/** Engine cat -> left edge of a node cat. */
-export function engineToNodePath(node: Point): string {
-  const c = mid(MAP.engineRight, node.x - HALF_CAT);
-  return `M${MAP.engineRight} ${MAP.centerY} C ${c} ${MAP.centerY}, ${c} ${node.y}, ${node.x - HALF_CAT} ${node.y}`;
+/** Rules cat (at stack position `yFan`) -> left edge of a gate. */
+export function fanPath(yFan: number, gateY: number): string {
+  const c = MAP.ctrl.fan;
+  return `M${MAP.ruleCatRight} ${r1(yFan)} C ${c} ${r1(yFan)}, ${c} ${gateY}, ${MAP.gateLeft} ${gateY}`;
 }
 
-/** Right edge of a node cat -> left edge of a website pill. */
-export function nodeToSitePath(node: Point, siteY: number): string {
-  const c = mid(node.x + HALF_CAT, MAP.siteLeft);
-  return `M${node.x + HALF_CAT} ${node.y} C ${c} ${node.y}, ${c} ${siteY}, ${MAP.siteLeft} ${siteY}`;
+/** Right edge of a gate -> policy cat (at stack position `yIn`). */
+export function gateOutPath(gateY: number, yIn: number): string {
+  const c = MAP.ctrl.gate;
+  return `M${MAP.gateRight} ${gateY} C ${c} ${gateY}, ${c} ${r1(yIn)}, ${CAT_IN_X} ${r1(yIn)}`;
 }
 
-/** The whole trip of a courier kitten: laptop -> engine -> node cat -> website. */
-export function courierPath(node: Point, siteY: number): string {
-  const c1 = mid(MAP.engineRight, node.x - HALF_CAT);
-  const c2 = mid(node.x + HALF_CAT, MAP.siteLeft);
-  return (
-    `M${MAP.deviceRight} ${MAP.centerY} L ${MAP.engineRight} ${MAP.centerY} ` +
-    `C ${c1} ${MAP.centerY}, ${c1} ${node.y}, ${node.x - HALF_CAT} ${node.y} ` +
-    `L ${node.x + HALF_CAT} ${node.y} ` +
-    `C ${c2} ${node.y}, ${c2} ${siteY}, ${MAP.siteLeft} ${siteY}`
-  );
+/** Policy cat (at stack position `yOut`) -> left edge of a pill. */
+export function sitePath(yOut: number, pillY: number): string {
+  const c = MAP.ctrl.site;
+  return `M${CAT_OUT_X} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`;
+}
+
+/** Global / Direct mode: Rules cat -> the one policy cat that takes everything. */
+export function bypassPath(anchorY: number): string {
+  const c = MAP.ctrl.bypass;
+  return `M${MAP.ruleCatRight} ${MAP.centerY} C ${c} ${MAP.centerY}, ${c} ${anchorY}, ${CAT_IN_X} ${anchorY}`;
+}
+
+// ---------- Courier trips ----------
+
+export interface Trip {
+  path: string;
+  /** Length in px, used to turn kitten speed into a duration. */
+  length: number;
 }
 
 /** Approximate length of a cubic Bézier curve by sampling. */
@@ -107,42 +185,72 @@ export function cubicLength(p0: Point, p1: Point, p2: Point, p3: Point, steps = 
   return length;
 }
 
-/** Length of `courierPath(node, siteY)` in px. Used to turn speed into duration. */
-export function courierPathLength(node: Point, siteY: number): number {
-  const c1 = mid(MAP.engineRight, node.x - HALF_CAT);
-  const c2 = mid(node.x + HALF_CAT, MAP.siteLeft);
-  const trunk = MAP.engineRight - MAP.deviceRight;
-  const toNode = cubicLength(
-    { x: MAP.engineRight, y: MAP.centerY },
-    { x: c1, y: MAP.centerY },
-    { x: c1, y: node.y },
-    { x: node.x - HALF_CAT, y: node.y },
-  );
-  const toSite = cubicLength(
-    { x: node.x + HALF_CAT, y: node.y },
-    { x: c2, y: node.y },
-    { x: c2, y: siteY },
-    { x: MAP.siteLeft, y: siteY },
-  );
-  return trunk + toNode + MAP.catSize + toSite;
+/** Curve from (x0, y0) to (x1, y1) with both control points at x = cx. */
+const sCurve = (x0: number, y0: number, cx: number, x1: number, y1: number) =>
+  cubicLength({ x: x0, y: y0 }, { x: cx, y: y0 }, { x: cx, y: y1 }, { x: x1, y: y1 });
+
+/** The last leg of every trip: through the policy cat, then out to the pill. */
+function tail(yIn: number, yOut: number, pillY: number): Trip {
+  const c = MAP.ctrl.site;
+  return {
+    path: ` L ${CAT_OUT_X} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`,
+    length: Math.hypot(CAT_OUT_X - CAT_IN_X, yOut - yIn) + sCurve(CAT_OUT_X, yOut, c, MAP.siteLeft, pillY),
+  };
 }
 
-/** Dashed preview line while dragging a website towards a cat. */
+/** Rule mode: laptop -> Rules cat -> gate -> policy cat -> pill, following the bands. */
+export function gateTrip(yFan: number, gateY: number, yIn: number, yOut: number, pillY: number): Trip {
+  const { centerY: cy, laptopRight, ruleCatLeft, ruleCatRight, gateLeft, gateRight, ctrl } = MAP;
+  const end = tail(yIn, yOut, pillY);
+  const path =
+    `M${laptopRight} ${cy} L ${ruleCatLeft} ${cy} L ${ruleCatRight} ${r1(yFan)} ` +
+    `C ${ctrl.fan} ${r1(yFan)}, ${ctrl.fan} ${gateY}, ${gateLeft} ${gateY} L ${gateRight} ${gateY} ` +
+    `C ${ctrl.gate} ${gateY}, ${ctrl.gate} ${r1(yIn)}, ${CAT_IN_X} ${r1(yIn)}` +
+    end.path;
+  const length =
+    ruleCatLeft -
+    laptopRight +
+    Math.hypot(ruleCatRight - ruleCatLeft, yFan - cy) +
+    sCurve(ruleCatRight, yFan, ctrl.fan, gateLeft, gateY) +
+    (gateRight - gateLeft) +
+    sCurve(gateRight, gateY, ctrl.gate, CAT_IN_X, yIn) +
+    end.length;
+  return { path, length };
+}
+
+/** Global / Direct mode: laptop -> Rules cat -> straight to the policy cat -> pill. */
+export function bypassTrip(anchorY: number, yOut: number, pillY: number): Trip {
+  const { centerY: cy, laptopRight, ruleCatLeft, ruleCatRight, ctrl } = MAP;
+  const end = tail(anchorY, yOut, pillY);
+  const path =
+    `M${laptopRight} ${cy} L ${ruleCatLeft} ${cy} L ${ruleCatRight} ${cy} ` +
+    `C ${ctrl.bypass} ${cy}, ${ctrl.bypass} ${anchorY}, ${CAT_IN_X} ${anchorY}` +
+    end.path;
+  const length = ruleCatRight - laptopRight + sCurve(ruleCatRight, cy, ctrl.bypass, CAT_IN_X, anchorY) + end.length;
+  return { path, length };
+}
+
+// ---------- Dragging ----------
+
+/** Dashed preview line while dragging a pill towards a basket. */
 export function dragPreviewPath(from: Point, to: Point): string {
-  const c = mid(from.x, to.x);
-  return `M${from.x} ${from.y} C ${c} ${from.y}, ${c} ${Math.round(to.y)}, ${Math.round(to.x)} ${Math.round(to.y)}`;
+  const mx = Math.round((from.x + to.x) / 2);
+  const ty = Math.round(to.y);
+  return `M${from.x} ${from.y} C ${mx} ${from.y}, ${mx} ${ty}, ${Math.round(to.x)} ${ty}`;
 }
 
-/** Id of the node whose centre is closest to `p`, within `radius` px. */
-export function nearestNode<T extends { id: string; pos: Point }>(items: T[], p: Point, radius = 72): string | null {
-  let best: string | null = null;
-  let bestDistance = radius;
-  for (const item of items) {
-    const distance = Math.hypot(p.x - item.pos.x, p.y - item.pos.y);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = item.id;
-    }
+/**
+ * Which policy is under the pointer: a basket (with a small margin), or the
+ * DIRECT cat (within `directDropRadius`). Null when over nothing.
+ */
+export function hitPolicy(p: Point, layout: PolicyLayout): PolicyId | null {
+  const m = MAP.dropMargin;
+  for (const [id, top] of Object.entries(layout.basketTop)) {
+    const inX = p.x >= MAP.basketLeft - m && p.x <= MAP.basketLeft + MAP.basketWidth + m;
+    const inY = p.y >= top - m && p.y <= top + MAP.basketHeight + m;
+    if (inX && inY) return id;
   }
-  return best;
+  const directY = layout.anchor[DIRECT_ID];
+  if (directY !== undefined && Math.hypot(p.x - MAP.catX, p.y - directY) < MAP.directDropRadius) return DIRECT_ID;
+  return null;
 }

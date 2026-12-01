@@ -1,21 +1,77 @@
-# Meow Clash · Design spec (v0.3)
+# Meow Clash · Design spec (v0.5)
 
 This is the source of truth for how the app looks and behaves. If the code and this file
 disagree, fix one of them on purpose and say which in the commit message.
 
-## 1. Idea
+- §0–§1 are the **concept**: why the app works the way it does. Read them before adding features.
+- §2–§9 are the **spec** of what is built now (v0.5).
+- §10 lists design decisions, including versions that were tried and not adopted.
 
-Show proxy routing as a little journey you can watch:
+## 0. Meow-first
 
-**You (laptop) → Rules (engine cat) → node cat → website**
+Meow Clash is a **Meow-first** Clash client: **the map is the interface**. You change routing by
+acting on cats, baskets and websites. The config file is something the app writes for you (an
+export, or a small override file), not the place where you work.
 
-Principles:
+### Principles
 
-- **Encodings over words.** Width, size, speed and colour carry the data. Text stays short.
-- **Cute but legible.** Rounded type and soft colours, but every text meets 4.5:1 contrast.
-- **English-only UI.** Free CJK fonts are limited and fixed in style, so the interface uses
-  English copy only (Fredoka + Nunito).
-- **Clash semantics, not invented ones.** Rules work like Clash: top to bottom, first match wins.
+1. **The map is the product.** Every routing decision a normal user makes can be done on the map.
+   Panels add detail and keyboard alternatives; they are never required.
+2. **One gesture, one Clash concept.** Each gesture maps to exactly one change in Clash terms
+   (§1), so results are predictable, explainable and exportable. No invented semantics.
+3. **Encodings over words.** Width, size, speed, position and colour carry the data. UI text
+   stays short; the legend is the only place that explains encodings.
+4. **Calm by default.** Motion carries data, not decoration. Kittens travel, then rest; only
+   about 4–5 move at once; lit paths get busier, the rest stays quiet. `prefers-reduced-motion`
+   stops all of it.
+5. **Safe to play.** Every change shows on the map at once and can be undone. Your subscription
+   is never edited in place: your changes live in a separate, small override layer
+   (see docs/ROADMAP.md, "Architecture").
+6. **Honest.** Show what is real: demo or live data, stale latency, unreachable cats. Never fill
+   gaps with made-up numbers without saying so.
+7. **English-only, minimal copy.** Free CJK fonts are limited and fixed in style, so the
+   interface uses short English labels (Fredoka + Nunito).
+
+### Three depths
+
+| Depth | For | Answers | Where |
+| --- | --- | --- | --- |
+| **Glance** | everyone | Is it working? Where does my traffic go? Which cat is slow? | The map alone, no reading |
+| **Play** | most users | "Send this site through that group", "use the faster cat" | Gestures on the map (§5) |
+| **Inspect** | power users | Exact numbers, rule order, Clash lines | Rules and Details panels; export (later) |
+
+New features start at the shallowest depth that can carry them: first ask "what is the gesture
+on the map?", then add the panel version for precision and keyboard use.
+
+## 1. Meow vocabulary (cat language)
+
+| Clash concept | Meow | On the map | Gesture |
+| --- | --- | --- | --- |
+| Proxy node | a **cat** | cat face in its coat; identity colour on collar, bands and icons | click: details |
+| Policy group (`select`) | a **basket** | rounded card with a wicker rim | click: group details |
+| Selected member | the **awake cat** | 56 px cat in front of the basket, name tag with signal bars and ms | — |
+| Other members | **cats asleep on the rim** | small heads on the rim, placed by latency (left = faster) | click a head: wake it (select it) |
+| DIRECT | the **white cat** | bottom lane, dashed bands | drop a website on it |
+| Rule | a numbered **gate** | small card between the Rules cat and the baskets; same number as in the rule list | hover: light its websites |
+| Rule engine | the **Rules cat** (glasses) | reads the gates top to bottom | — |
+| Custom rule | a **dashed gate** | dashed card on top, dashed row with × in the list | drag a website onto a basket |
+| Traffic | **yarn** and **courier kittens** | band width and kitten size | — |
+| Latency | **how fast kittens run** | kitten speed, signal bars, place on the rim | Test latency |
+| Website (host) | a **pill** | icon by kind; plug dot in Rule mode | click: details · drag: reroute |
+| Many websites | a **"+N more" bundle** | dashed pill | click: open / "Show less" |
+| Mode | how the Rules cat works | Rule: reads gates · Global: everything to the Proxy basket · Direct: everything to the white cat | Rule / Global / Direct |
+| REJECT *(not yet)* | a closed **cat flap** | — | drop a website on it |
+
+### Cat states
+
+| State | Look | Means | Status |
+| --- | --- | --- | --- |
+| Awake, working | open eyes, collar, kittens leaving it | selected member carrying traffic | done |
+| Napping | closed eyes, floating "z", faded to 65 % | selected but carrying nothing | done |
+| Asleep on the rim | small head, closed eyes | member of the group, not selected | done |
+| Testing | ears twitch, "…" bubble | latency test running | todo |
+| Lost | grey, "?" bubble, its kittens stop | timeout / unreachable | todo |
+| New | small sparkle for a while | added by a subscription update | todo |
 
 ## 2. Page layout
 
@@ -23,8 +79,8 @@ Principles:
 ┌───────────┬──────────────────────────────────────────────────────────┐
 │ Sidebar   │ Top bar   "Routing"     [Rule | Global | Direct]  (System proxy)
 │  logo cat │ Stats     Upload · Download · Websites · Cats working
-│  nav      │ Map card  "Live routing"  (Show all)
-│           │           1100 x 650 routing map
+│  nav      │ Map card  "Live routing"   (toast · Undo) (Show all)
+│           │           1100 px wide routing map
 │           │           legend
 │  profile  │ Rules card (wide)                │ Details card (narrow)
 └───────────┴──────────────────────────────────────────────────────────┘
@@ -33,95 +89,142 @@ Principles:
 - Sidebar: `flex: 1 1 220px`, 200–260 px wide. Main: `flex: 999 1 640px`.
   On narrow screens the sidebar stacks above the main column.
 - Stats: CSS grid `repeat(auto-fit, minmax(200px, 1fr))`.
-- Map card: full width. The map itself is a fixed 1100 x 650 box that scrolls horizontally
-  when the card is narrower.
+- Map card: full width. The map is 1100 px wide and scrolls horizontally when the card is narrower.
 - Bottom row: Rules card `flex: 999 1 560px`, Details card `flex: 1 1 320px`; they wrap.
 - Page background `#F3EFFA` with three large, very light paw prints (decoration only).
 
 ## 3. The routing map
 
-All coordinates live in `MAP` in `src/lib/geometry.ts` (units: CSS px inside the 1100 x 650 box).
+All coordinates live in `MAP` in `src/lib/geometry.ts` (CSS px inside the map box).
+
+```
+ You ── Rules cat ──< gates >── baskets (groups) ──< websites
+                                DIRECT (white cat)
+ x: 12–76   130–210   300–440    540–740, cats at 640     860–1080
+```
 
 | Element | Geometry |
 | --- | --- |
-| Laptop ("You") | 60 px circle, right edge at x = 74, centre y = 336 |
-| Trunk band | straight line (74, 336) → (250, 336) |
-| Engine cat ("Rules") | 100 px lilac cat at left = 150, centred on y = 336; pink yarn ball at its lower right |
-| Node cats | 84 px cats on a gentle arc: `x = 560 + 68·sin(π·t)`, `y = 88 … 584` evenly, `t = i / (n − 1)` |
-| Node name tag | white pill above each cat: name (Fredoka 14) + latency (`42 ms`, tone ink colour) |
-| Engine → node band | cubic Bézier from (250, 336) to the cat's left edge; a dotted idle track is always drawn underneath |
-| Node → website band | cubic Bézier from the cat's right edge to (900, site y) |
-| Website pills | 196 x 46 at x = 900, centres `y = 48 … 612` evenly; mini cat of the current node + host name |
-| Plug dot | 12 px ring on the pill's left edge, in the node's tone colour (Rule mode only, shows it can be dragged) |
-| Courier kittens | two per website, half a trip apart, moving laptop → engine → node → website |
+| Map | 1100 px wide, 656 px tall; grows when an open bundle needs room (height eases 0.4 s) |
+| Laptop ("You") | 64 × 56 at x = 12, centred on y = 330 |
+| Trunk | (76, 330) → (130, 330), width = all traffic |
+| Rules cat | 80 px lilac cat with glasses, blush and whiskers at x = 130–210, centred on y = 330; pink yarn ball at its lower right |
+| Rule gates | 140 px cards at x = 300–440, 40 px tall with 10 px gaps (32 / 6 px when there are more than 9 rules); the column is centred on y = 330 and kept on the map. Content: number chip (rule-type colour) + short value (`claude.ai`, `*google*`, `geosite:cn`, `the rest`). Port dot on the right in the target cat's colour, filled while traffic flows |
+| Baskets | 200 × 150 at x = 540, tops at 16 / 184 / 352 (step 168), radius 24, background `#FBF9FE`, 26 px wicker rim at the bottom, group name top left |
+| Awake cat | 56 px at x = 640, y = basket top + 88 (104 / 272 / 440); name tag above: name · signal bars · ms |
+| Heads on the rim | 20 px cats in 28 px buttons at y = basket top + 136, x = 560 + 160 · `latencyPosition(ms)` (log scale 10–250 ms) |
+| DIRECT cat | 56 px white cat at (640, last basket bottom + 88) = (640, 590) |
+| Website pills | 220 × 38 at x = 860. Per policy: the 3 busiest websites, then "+N more". Centred on their cat, 44 px apart, 12 px extra between policies, kept within y = 36–630 (pushed apart top-down, then squeezed up from the bottom). When a bundle is open the map grows instead |
+| Band curves | cubic Béziers with both control points at one x: Rules cat → gate x = 255, gate → cat x = 526, cat → pill x = 764, bypass (Global / Direct) x = 411 |
 
-Layer order, bottom to top: bands → couriers → laptop and engine → node cats → website pills →
-drag preview. Couriers pass *behind* cats and pills, so they look like they go through them.
+Layer order, bottom to top: baskets → bands (rim tracks, trunk, bypass, gate bands, pill bands)
+→ courier kittens → laptop and Rules cat → gates → awake cats → heads on the rims → pills →
+drag preview. Kittens pass *behind* cats and pills, so they look like they go through them.
 
 ## 4. Visual encodings
 
-All numbers are in `ENCODING` in `src/lib/encodings.ts`.
+All tuning numbers are in `ENCODING` in `src/lib/encodings.ts`.
 
 | Channel | Encodes | Rule |
 | --- | --- | --- |
-| Band stroke width | traffic (KB/s) on that segment | `2 + 28·√(kbps / 6000)`, max 34 px, hidden at 0 |
-| Courier kitten size | traffic of its website | `16 + 22·√(kbps / 2800)`, clamped to 16–40 px |
-| Courier kitten speed | latency of its node | `420 / (1 + ms / 60)` px/s; duration = path length ÷ speed |
-| Colour of band, collar, `ms` text, plug | latency tone | fast `< 80 ms` green, ok `≤ 150 ms` orange, slow red |
-| Closed eyes + floating "z" | node carries no website | node also fades to 65 % opacity |
-| Opacity | focus | no focus: bands 0.42, couriers 1 · highlighted: bands 0.8, couriers 1 · others: bands 0.1, couriers 0.2 |
+| Band width | traffic (KB/s) | **linear**: 36 px per 8000 KB/s, at least 2 px, 0.5 px steps |
+| Band stacking | flows add up | Bands leave the Rules cat stacked in gate order, arrive at each cat stacked in gate order, and leave each cat stacked in pill order. At every cat, width in = width out |
+| Kitten size | traffic of its pill | `16 + 22·√(kbps / 2800)`, 16–40 px |
+| Kitten speed | latency of its cat | `520 / (1 + ms / 60)` px/s; cycle = path length ÷ speed ÷ 0.45 |
+| Kitten rhythm | calm motion | travel during 45 % of the cycle, rest 55 %; two kittens per trip, half a cycle apart; the second one only on lit trips |
+| Signal bars | latency | 3 bars < 80 ms, 2 bars ≤ 150 ms, 1 bar slower |
+| Place on the rim | latency | log scale, 10 ms (left) … 250 ms (right) |
+| Colour | which cat | identity colour of the coat (table below) on bands, collar, gate port, rule dot, pill icon |
+| Dashes | DIRECT | DIRECT bands use dash `8 6` |
+| Closed eyes + "z" | no traffic | awake cat fades to 65 % |
+| Pill bounce | a kitten arrives | scale 1.05 at the end of each trip (same cycle as the kitten) |
+| Opacity | highlight | nothing lit: bands 0.55 · lit: 0.9 · not lit: 0.12; kittens of unlit trips hide |
 
-Latency tones:
+Band width is linear (v0.3 used a square-root scale) because stacked bands must add up: a cat's
+band is exactly as wide as its websites' bands together. Kitten size stays square-root so small
+flows still get a visible kitten.
 
-| Tone | Main | Soft | Ink |
-| --- | --- | --- | --- |
-| fast | `#3FA57F` | `#E3F6EE` | `#1F6B50` |
-| ok | `#F29A4A` | `#FFF0E1` | `#8A4A10` |
-| slow | `#E2607A` | `#FFE8ED` | `#9A2340` |
+Identity colours (`COAT_COLORS` in `src/theme.ts`):
 
-Square-root scales keep small flows visible next to big ones. The trunk uses the total traffic.
-Demo traffic wobbles by about ±15 % every 2.4 s; band widths and kitten sizes ease over 0.9 s.
+| Coat | Cat (demo) | Band | Soft | Ink |
+| --- | --- | --- | --- | --- |
+| ginger | Tokyo 01 | `#F0A050` | `#FFEBD6` | `#8A4A10` |
+| grey | Hong Kong 02 | `#7D93C4` | `#E6ECF7` | `#33466E` |
+| siamese | Singapore 03 | `#B08968` | `#F3E9E0` | `#6B4A33` |
+| black | US West | `#5E4E86` | `#E9E5F2` | `#3A2F57` |
+| white | DIRECT | `#B9B2CB` | `#F1EFF6` | `#4A4560` |
+| lilac | Rules cat, logo | `#9C88D8` | `#F1ECFB` | `#4A2F9E` |
+
+Demo traffic wobbles by ±10 % every 2.4 s; band widths and kitten sizes ease over 0.9 s, and
+band paths morph over 0.45 s (CSS `d` transition).
 
 ## 5. Interactions
 
-| Action | Result |
-| --- | --- |
-| Mode **Rule** | Rules decide every website's cat. |
-| Mode **Global** | Every website goes through one cat. Clicking a cat picks that cat. |
-| Mode **Direct** | Every website goes through DIRECT. |
-| Outside Rule mode | Rule rows fade to 50 % and a pill says "Skipped · …"; dragging is off. |
-| Click a website | Toggle focus on it: its band and kittens highlight, the matched rule row highlights, Details shows the website. |
-| Click a cat | Toggle focus on it: all its websites highlight; Details shows the cat. |
-| Show all | Clear focus. Details shows "Traffic by cat". |
-| **Drag a website onto a cat** (Rule mode) | See below. |
-| Details → Route via | Same as dragging, with buttons (keyboard friendly). |
-| Rule row dropdown | Change that rule's cat. This moves every website the rule catches. |
-| × on a custom rule | Remove it. |
-| Test a domain | Normalises the input (scheme, path, port, case) and shows `#n TYPE → cat`. |
-| Reset rules | Restore base rules and remove all custom rules. |
-| Test latency | Demo only for now (button shows "Testing…"). |
+### Highlight
 
-**Drag to reroute**
+- **Hover** lights a website, cat, basket or rule and everything connected to it. **Click** pins
+  it (focus) and shows it in the Details card; *Show all* clears the focus.
+- Hover wins over focus. Nothing is lit while a pill is being dragged. Rules only light up in
+  Rule mode.
+- Lit things: bands 0.9, pills `#F7F3FE`, gate and rule row borders, the cat's tag and ring.
 
-1. Press on a website pill and move more than 6 px (shorter presses are clicks).
-2. A dashed preview line follows the pointer from the pill's plug. Every cat shows a dashed
-   drop ring; the cat within 72 px of the pointer grows to 1.12x with a solid ring, and the line
-   snaps to it.
-3. Drop on a cat: `rerouteSite()` adds `DOMAIN-SUFFIX,<host>` → that cat at the **top** of the
-   rule list (dashed border, × to remove). It replaces any older custom rule for that website.
-4. If the remaining rules already send the website to that cat, no rule is added (dragging a
-   website back to its original cat removes its custom rule).
+### Gestures
+
+| Gesture | Means in Clash | Status |
+| --- | --- | --- |
+| **Drag a website onto a basket or the white cat** (Rule mode) | add `DOMAIN-SUFFIX,<host>,<group>` at the top of the rules | done |
+| Drag it back to where its rules send it | remove that custom rule | done |
+| **Click a sleeping head** on a basket rim | select that member (`PUT /proxies/{group}` when live) | done (demo) |
+| Details → group → click a cat | same as above, 52 px targets | done |
+| Details → website → **Route via** | same as dragging, keyboard friendly | done |
+| Rule row dropdown | change where a rule sends traffic | done |
+| × on a custom rule | remove it | done |
+| **Undo** in the toast | revert the last drag (toast stays 6 s) | done |
+| Click "+N more" / "Show less" | open / close a policy's bundle | done |
+| Rule / Global / Direct | proxy mode | done |
+| Test a domain | which gate catches it → group → cat | done |
+| Drag a gate up or down | reorder rules | todo |
+| Long-press a cat | test that cat's latency | todo |
+| Drag a cat into another basket | add it to that group (needs a config write) | todo |
+| Drop a website on the cat flap | REJECT | todo |
+
+### Drag to reroute
+
+1. Press a website pill and move more than 6 px (shorter presses are clicks).
+2. A dashed line follows the pointer from the pill. Every awake cat shows a dashed ring. The
+   basket under the pointer (±12 px), or the white cat within 64 px, gets an accent border; its
+   cat grows to 1.12× with a solid ring and the line snaps to the cat's right edge.
+3. Drop: `rerouteSite()` puts `DOMAIN-SUFFIX,<host>` → that policy at the **top** of the rule
+   list (dashed gate and row, × to remove) and replaces any older custom rule for that website.
+   A toast says "Rule added" / "Rule updated" / "Rule removed" with **Undo**.
+4. If the other rules already send the website there, no rule is added (dragging a website back
+   removes its custom rule).
+5. If the website lands in a closed bundle, the bundle opens so you can see it.
+
+### Modes
+
+| Mode | Map | Rules card |
+| --- | --- | --- |
+| Rule | bands go through the gates | normal |
+| Global | one bypass band from the Rules cat to the Proxy basket; gates fade to 30 % | rows fade, pill "Skipped · all via Proxy" |
+| Direct | one dashed bypass band to the white cat | rows fade, pill "Skipped · all direct" |
+
+Dragging is off outside Rule mode. (Real mihomo uses a separate GLOBAL selector in Global mode;
+the demo uses the Proxy group, see `GLOBAL_POLICY_ID`.)
 
 ## 6. Rules
 
 - Types: `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD`, `GEOSITE` (small demo lists; `cn` also matches
   `*.cn`), `MATCH`.
+- A rule's target is a **policy**: a group id or `direct`. Never a single node: picking a node is
+  what selecting a member of a group is for.
 - Effective order: custom rules (newest first), then base rules. First match wins; `MATCH` is last.
 - Global and Direct modes skip rules, but the matched rule is still computed for display.
-- Config line format (for a future export): `TYPE,value,Node name` and `MATCH,Node name`.
+- Config line format (for a future export): `TYPE,value,Group name` and `MATCH,Group name`
+  (`toClashLine()`).
 
-Rule-type chip colours: DOMAIN-SUFFIX lilac, DOMAIN-KEYWORD orange, GEOSITE green, MATCH grey
-(`RULE_CHIP` in `src/theme.ts`).
+Rule-type chip colours (`RULE_CHIP` in `src/theme.ts`): DOMAIN-SUFFIX lilac, DOMAIN-KEYWORD
+orange, GEOSITE green, MATCH grey. The same colours mark the gate numbers on the map.
 
 ## 7. Visual language
 
@@ -136,52 +239,60 @@ Rule-type chip colours: DOMAIN-SUFFIX lilac, DOMAIN-KEYWORD orange, GEOSITE gree
 | `--mc-accent` | `#5B3FB0` | selection, primary button, rings |
 | `--mc-accent-soft` | `#EFE9FC` | selected backgrounds |
 | `--mc-line` / `--mc-line-strong` | `#ECE5F8` / `#D9CEF3` | borders |
-| `--mc-surface` / `--mc-surface-2` | `#F6F2FD` / `#FBF9FE` | tiles, rows |
+| `--mc-surface` / `--mc-surface-2` | `#F6F2FD` / `#FBF9FE` | tiles, rows, baskets |
+| `--mc-wicker-light` / `--mc-wicker-dark` | `#F3EADF` / `#EADDCD` | basket rim stripes (6 px) |
+| `--mc-wicker-ink` | `#6B4A33` | group pill text in the rule tester |
 
 **Type**
 
-- Fredoka 600–700: page title (34 px), card titles (22 px), numbers, cat names, labels on the map.
-- Nunito 500–900: everything else (12–15 px).
-- `ui-monospace`: rule values, the domain tester, rule labels in lists.
+- Fredoka 600–700: page title (34 px), card titles (20–22 px), numbers, cat and group names.
+- Nunito 500–900: everything else (11–15 px).
+- `ui-monospace`: rule values, gate values, the domain tester, rule labels in lists.
 
-**Shapes:** cards radius 32 px, tiles 18 px, pills and buttons fully rounded, soft lilac shadows.
+**Shapes:** cards radius 32 px, baskets 24 px, tiles 18 px, gates 12 px, pills and buttons fully
+rounded, soft lilac shadows.
 
 **Cats** (`components/Cat.tsx`, all parts in % of the cat's size, so any size works)
 
 | Part | Shape |
 | --- | --- |
-| Ears | two triangles (`clip-path`), 38 % x 44 %, darker coat colour, pink inner ear |
-| Head | 100 % x 84 % from 16 % down, radial gradient light → coat → dark |
-| Eyes | 12 % x 15 % ovals at 47 % height; asleep: thin lines |
+| Ears | two triangles (`clip-path`), 38 % × 44 %, darker coat colour, pink inner ear |
+| Head | 100 % × 84 % from 16 % down, radial gradient light → coat → dark |
+| Eyes | 12 % × 15 % ovals at 47 % height; asleep: thin lines |
 | Nose | small pink rounded triangle at 65 % |
-| Whiskers | 4 lines (big cats only) |
-| Collar + bell | collar in the node's latency colour, yellow bell (node cats) |
+| Whiskers | 4 lines (awake cats and the Rules cat) |
+| Collar + bell | collar in the cat's identity colour, yellow bell |
+| Glasses | Rules cat only |
 | Fur | SVG turbulence filter `#mc-fur` roughens the edges (off for mini cats) |
 
-Coats (`FURS` in `src/theme.ts`): Tokyo = ginger, Hong Kong = grey, Singapore = Siamese
-(blue eyes), US West = black (yellow eyes), DIRECT = white, rule engine and logo = lilac.
+Coats (`FURS` in `src/theme.ts`): Tokyo = ginger, Hong Kong = grey, Singapore = Siamese (blue
+eyes), US West = black (yellow eyes), DIRECT = white, Rules cat and logo = lilac.
 
 **Motion**
 
 | Animation | Where | Timing |
 | --- | --- | --- |
-| Travel (`offset-path`) | courier kittens | per route, from latency |
-| Hop | courier body | 0.32 s alternate |
-| Blink | node, logo, engine eyes | 5 s |
-| Breathe | logo and engine cat | 3.2 s |
-| Float "z" | sleeping cats | 2.4 s |
+| Trip (`offset-path`, `mc-trip`) | courier kittens | per trip, from latency; travel 45 %, rest 55 % |
+| Hop | kitten body | 0.4 s alternate |
+| Arrive (`mc-arrive`) | pills | same cycle as their kitten |
+| Morph (`d`) | bands | 0.45 s |
+| Blink | awake cats, logo, Rules cat | 5 s |
+| Breathe | logo and Rules cat | 3.2 s |
+| Float "z" | napping cats | 2.4 s |
 | Dash | drag preview line | 0.7 s |
 
-With `prefers-reduced-motion: reduce`, couriers are hidden, all loops stop, and the traffic
-wobble is off.
+With `prefers-reduced-motion: reduce`, kittens are hidden, all loops and transitions stop, and
+the traffic wobble is off.
 
 ## 8. Content and accessibility
 
-- UI copy is **English only** and **short**: labels, not sentences. The legend is the only
-  place that explains encodings.
-- Colour is never the only signal: latency is also shown as text (`42 ms`) and as speed.
-- Real `<button>`, `<select>`, `<input>`; `aria-pressed` on toggles, `aria-current` on the
-  active nav item, `aria-label` on icon-only buttons and cats; targets at least 44 px.
+- UI copy is **English only** and **short**: labels, not sentences.
+- Colour is never the only signal: latency is also text (`42 ms`), bars, speed and position.
+- Real `<button>`, `<select>`, `<input>`; `aria-pressed` on toggles, `aria-current` on the active
+  nav item, `aria-label` on icon-only buttons, cats, heads and pills; targets at least 44 px.
+  Exception: heads on the basket rim are 28 px; the group view in Details offers the same action
+  with 52 px rows.
+- Every map gesture has a panel alternative (Route via, group member list, rule dropdowns).
 - The rule list is an ordered list (`<ol>`), because order matters.
 
 ## 9. Data model
@@ -189,16 +300,31 @@ wobble is off.
 See `src/types.ts`:
 
 - `ProxyNode { id, name, breed, fur, latencyMs }`
-- `Site { id, host, baseKBps }`
-- `Rule { id, type, value, target, custom?, siteId? }`
-- `Mode = 'rule' | 'global' | 'direct'`, `Focus = { kind: 'site' | 'node', id } | null`
+- `ProxyGroup { id, name, members }` (a `select` group = a basket)
+- `PolicyId` = a group id or `'direct'`
+- `Site { id, host, baseKBps, kind }`
+- `Rule { id, type, value, target: PolicyId, custom?, siteId? }`
+- `Mode = 'rule' | 'global' | 'direct'`
+- `Highlight { kind: 'site' | 'node' | 'group' | 'rule', id }`, `Focus` = a pinned highlight
+  (not a rule) or `null`
 
-`deriveRouting()` turns state into a `RoutingView`: the effective rule list, one `SiteRoute`
-per website (matched rule, node, traffic, positions) and one `NodeLoad` per cat.
+Data flows one way: **reducer state → `deriveRouting()` → components**. `deriveRouting()` returns
+a `RoutingView`: the effective rules, one `SiteRoute` per website, one `PolicyView` per basket /
+DIRECT, one `NodeLoad` per cat, the gates, the pill items (with bundles) and every courier trip.
 
-## 10. Known limits
+## 10. Design decisions and history
 
-- Demo data only; traffic and latency are simulated.
-- Only the Routing page exists; Proxies, Rules, Logs and Settings are placeholders.
-- The map has a fixed size and scrolls on narrow screens.
-- Custom rules are not saved between visits yet.
+- **v0.3:** cats on an arc, square-root band widths, latency shown by colour (green / orange / red).
+- **v0.5 (current):** groups become baskets (the awake cat in front, the others asleep on the rim
+  by latency); rules become numbered gates with a short value; stacked linear bands; colour now
+  means *which cat*, latency moved to speed, bars and position; "+N more" bundles; drag onto
+  baskets; undo toast.
+- **v0.6 (explored, not adopted):** number-only round gate badges, and white group cards with a
+  coloured cushion instead of the wicker basket. Compared side by side, v0.5 read better, so v0.5
+  stays the reference. v0.6 lives only in the design canvas history.
+- **Open question:** the basket idea (group = basket) is agreed, but its exact look should blend
+  better with the rest of the style. Explore new looks as variations of v0.5, one change at a time.
+
+Known limits: demo data only (traffic and latency are simulated); only the Routing page exists;
+the map has a fixed width and scrolls on narrow screens; custom rules are not saved between
+visits yet.

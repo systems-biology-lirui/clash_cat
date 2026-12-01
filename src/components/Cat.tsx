@@ -9,21 +9,25 @@ export interface CatProps {
   size: number;
   /** Small icon version: no fur filter, no whiskers. */
   mini?: boolean;
+  /** Closed eyes. */
   sleeping?: boolean;
   /** Collar colour; also adds a little bell. */
   collar?: string;
   whiskers?: boolean;
   blush?: boolean;
+  /** Round glasses: the Rules cat reads the rule list. */
+  glasses?: boolean;
   blink?: boolean;
   className?: string;
   style?: CSSProperties;
 }
 
 /**
- * The cat face used everywhere: node cats, courier kittens, logo and icons.
- * Pure CSS shapes (see `.mc-cat*` in styles.css); colours come from `FURS`.
+ * The cat face used everywhere: policy cats, member heads, courier kittens,
+ * the Rules cat, the logo and list icons. Pure CSS shapes (see `.mc-cat*` in
+ * styles.css); colours come from `FURS`.
  */
-export function Cat({ fur, size, mini, sleeping, collar, whiskers, blush, blink, className, style }: CatProps) {
+export function Cat({ fur, size, mini, sleeping, collar, whiskers, blush, glasses, blink, className, style }: CatProps) {
   const palette = FURS[fur];
   const furFilter = mini ? undefined : 'url(#mc-fur)';
   const inner = palette.inner ?? '#FFB3C1';
@@ -59,6 +63,13 @@ export function Cat({ fur, size, mini, sleeping, collar, whiskers, blush, blink,
         <>
           <span className="mc-cat__blush mc-cat__blush--l" />
           <span className="mc-cat__blush mc-cat__blush--r" />
+        </>
+      )}
+      {glasses && (
+        <>
+          <span className="mc-cat__glass mc-cat__glass--l" />
+          <span className="mc-cat__glass mc-cat__glass--r" />
+          <span className="mc-cat__bridge" />
         </>
       )}
       {collar && (

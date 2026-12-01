@@ -2,47 +2,48 @@
  * Visual encodings. All tuning numbers live in `ENCODING`, so the look can be
  * adjusted in one place without touching components.
  *
- *   yarn band width   = traffic   (square-root scale)
+ *   yarn band width   = traffic   (linear, so stacked bands add up)
  *   kitten size       = traffic   (square-root scale)
  *   kitten speed      = latency   (lower latency = faster kitten)
- *   colour (band, collar, ms label) = latency tone
+ *   signal bars       = latency   (3 / 2 / 1 bars)
+ *   place in basket   = latency   (log scale, left = faster)
+ *   colour            = which cat (identity colour of the coat, see COAT_COLORS)
  */
 
 export const ENCODING = {
-  latency: { fastBelowMs: 80, okUpToMs: 150 },
-  band: { minPx: 2, scalePx: 28, maxPx: 34, referenceKBps: 6000 },
+  latency: { fastBelowMs: 80, okUpToMs: 150, scaleMinMs: 10, scaleMaxMs: 250 },
+  /** Linear: a cat's band is exactly as wide as the bands of its websites together. */
+  band: { pxPerKBps: 36 / 8000, minPx: 2 },
   kitten: { minPx: 16, scalePx: 22, maxPx: 40, referenceKBps: 2800 },
-  speed: { basePxPerSec: 420, halfSpeedLatencyMs: 60 },
-  live: { tickMs: 2400, swing: 0.3 },
+  speed: { basePxPerSec: 520, halfSpeedLatencyMs: 60 },
+  /**
+   * Calm motion: a kitten travels during `travelShare` of its cycle and rests for
+   * the rest. Keep in sync with the `mc-trip` and `mc-arrive` keyframes (45 %).
+   */
+  trip: { travelShare: 0.45, phaseStepSec: 1.3 },
+  live: { tickMs: 2400, swing: 0.2 },
 } as const;
-
-export type LatencyTone = 'fast' | 'ok' | 'slow';
-
-export const TONE_COLORS: Record<LatencyTone, { main: string; soft: string; ink: string }> = {
-  fast: { main: '#3FA57F', soft: '#E3F6EE', ink: '#1F6B50' },
-  ok: { main: '#F29A4A', soft: '#FFF0E1', ink: '#8A4A10' },
-  slow: { main: '#E2607A', soft: '#FFE8ED', ink: '#9A2340' },
-};
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function latencyTone(ms: number): LatencyTone {
-  if (ms < ENCODING.latency.fastBelowMs) return 'fast';
-  if (ms <= ENCODING.latency.okUpToMs) return 'ok';
-  return 'slow';
+/** Signal-strength bars for a latency: 3 = fast (< 80 ms), 2 = ok (≤ 150 ms), 1 = slow. */
+export function signalBars(ms: number): 1 | 2 | 3 {
+  if (ms < ENCODING.latency.fastBelowMs) return 3;
+  if (ms <= ENCODING.latency.okUpToMs) return 2;
+  return 1;
 }
 
-/** Stroke width (px) of a yarn band carrying `kbps`. Zero traffic draws nothing. */
+/** Stroke width (px) of a yarn band carrying `kbps`. Rounded to 0.5 px. Zero traffic draws nothing. */
 export function bandWidth(kbps: number): number {
   if (kbps <= 0) return 0;
-  const { minPx, scalePx, maxPx, referenceKBps } = ENCODING.band;
-  return Math.min(maxPx, minPx + scalePx * Math.sqrt(kbps / referenceKBps));
+  const { pxPerKBps, minPx } = ENCODING.band;
+  return Math.max(minPx, Math.round(kbps * pxPerKBps * 2) / 2);
 }
 
 /** Size (px) of a courier kitten carrying `kbps`. */
 export function kittenSize(kbps: number): number {
   const { minPx, scalePx, maxPx, referenceKBps } = ENCODING.kitten;
-  return clamp(minPx + scalePx * Math.sqrt(Math.max(0, kbps) / referenceKBps), minPx, maxPx);
+  return Math.round(clamp(minPx + scalePx * Math.sqrt(Math.max(0, kbps) / referenceKBps), minPx, maxPx));
 }
 
 /** Kitten speed in px per second. Halves when latency reaches `halfSpeedLatencyMs`. */
@@ -51,13 +52,28 @@ export function kittenSpeed(latencyMs: number): number {
   return basePxPerSec / (1 + Math.max(0, latencyMs) / halfSpeedLatencyMs);
 }
 
+/**
+ * Full courier cycle in seconds for a path of `lengthPx`: travel time at
+ * `kittenSpeed(latencyMs)`, stretched so travel takes `travelShare` of the cycle.
+ */
+export function courierCycle(lengthPx: number, latencyMs: number): number {
+  return lengthPx / kittenSpeed(latencyMs) / ENCODING.trip.travelShare;
+}
+
+/** Position of a latency on the basket track: 0 = left (fast) … 1 = right (slow), log scale. */
+export function latencyPosition(ms: number): number {
+  const { scaleMinMs, scaleMaxMs } = ENCODING.latency;
+  const t = (Math.log(Math.max(ms, scaleMinMs)) - Math.log(scaleMinMs)) / (Math.log(scaleMaxMs) - Math.log(scaleMinMs));
+  return clamp(t, 0, 1);
+}
+
 /** "86 KB/s" or "2.3 MB/s". */
 export function formatRate(kbps: number): string {
   return kbps >= 1000 ? `${(kbps / 1024).toFixed(1)} MB/s` : `${Math.round(kbps)} KB/s`;
 }
 
 /**
- * Demo traffic simulator: a smooth wobble of about ±15% around `baseKBps`.
+ * Demo traffic simulator: a smooth wobble of ±10 % around `baseKBps`.
  * `index` de-phases sites from each other; `tick` advances every few seconds.
  */
 export function simulateTraffic(baseKBps: number, index: number, tick: number): number {

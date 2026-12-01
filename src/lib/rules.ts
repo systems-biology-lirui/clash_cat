@@ -1,5 +1,5 @@
-import { DIRECT_ID, GEOSITE } from '../data/demo';
-import type { Mode, Rule, Site } from '../types';
+import { DIRECT_ID, GEOSITE, GLOBAL_POLICY_ID } from '../data/demo';
+import type { Mode, PolicyId, Rule, Site } from '../types';
 
 /**
  * Clash-style rule matching, kept pure so it is easy to test.
@@ -53,37 +53,55 @@ export function orderedRules(customRules: Rule[], baseRules: Rule[]): Rule[] {
   return [...customRules, ...baseRules];
 }
 
-/** Which node a request goes to, given the proxy mode and the matched rule. */
-export function resolveNodeId(mode: Mode, rule: Rule | null, globalNodeId: string): string {
-  if (mode === 'global') return globalNodeId;
+/**
+ * Which policy a request goes to, given the proxy mode and the matched rule.
+ * Global mode sends everything to the global group, Direct mode to DIRECT.
+ */
+export function resolvePolicy(mode: Mode, rule: Rule | null, globalPolicy: PolicyId = GLOBAL_POLICY_ID): PolicyId {
+  if (mode === 'global') return globalPolicy;
   if (mode === 'direct') return DIRECT_ID;
   return rule ? rule.target : DIRECT_ID;
 }
 
 /**
- * Returns the new custom-rule list after the user drags `site` onto `nodeId`.
+ * Returns the new custom-rule list after the user drags `site` onto `policy`
+ * (a basket or the DIRECT cat).
  *
  * - Any older custom rule for this site is replaced.
  * - A new `DOMAIN-SUFFIX,<host>` rule is put at the very top, so it wins.
- * - If the remaining rules already send the site to `nodeId`, no rule is added
- *   (dragging a site back to its original cat removes its custom rule).
+ * - If the remaining rules already send the site to `policy`, no rule is added
+ *   (dragging a site back to where its rules send it removes its custom rule).
  */
-export function rerouteSite(customRules: Rule[], baseRules: Rule[], site: Site, nodeId: string): Rule[] {
+export function rerouteSite(customRules: Rule[], baseRules: Rule[], site: Site, policy: PolicyId): Rule[] {
   const others = customRules.filter((rule) => rule.siteId !== site.id);
   const current = matchRule(orderedRules(others, baseRules), site.host);
-  if (current?.rule.target === nodeId) return others;
+  if ((current?.rule.target ?? DIRECT_ID) === policy) return others;
   const rule: Rule = {
     id: `custom-${site.id}`,
     type: 'DOMAIN-SUFFIX',
     value: site.host,
-    target: nodeId,
+    target: policy,
     custom: true,
     siteId: site.id,
   };
   return [rule, ...others];
 }
 
-/** One rule as a Clash config line, e.g. "DOMAIN-SUFFIX,github.com,Tokyo 01". */
-export function toClashLine(rule: Rule, nodeName: string): string {
-  return rule.type === 'MATCH' ? `MATCH,${nodeName}` : `${rule.type},${rule.value},${nodeName}`;
+/** Short text for a rule gate on the map: `claude.ai`, `*google*`, `geosite:cn`, `the rest`. */
+export function shortRuleValue(rule: Rule): string {
+  switch (rule.type) {
+    case 'MATCH':
+      return 'the rest';
+    case 'DOMAIN-KEYWORD':
+      return `*${rule.value}*`;
+    case 'GEOSITE':
+      return `geosite:${rule.value}`;
+    default:
+      return rule.value;
+  }
+}
+
+/** One rule as a Clash config line, e.g. "DOMAIN-SUFFIX,github.com,Proxy". */
+export function toClashLine(rule: Rule, policyName: string): string {
+  return rule.type === 'MATCH' ? `MATCH,${policyName}` : `${rule.type},${rule.value},${policyName}`;
 }

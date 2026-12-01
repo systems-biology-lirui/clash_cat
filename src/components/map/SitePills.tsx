@@ -1,0 +1,105 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { RoutingView } from '../../lib/derive';
+import { formatRate } from '../../lib/encodings';
+import { MAP } from '../../lib/geometry';
+import { itemIsLit } from '../../lib/highlight';
+import { COAT_COLORS } from '../../theme';
+import type { Focus, Highlight, PolicyId } from '../../types';
+import { cx } from '../cx';
+import { SiteIcon } from '../icons';
+
+export interface PillHandlers {
+  onSiteClick: (siteId: string) => void;
+  onExpand: (policy: PolicyId | null) => void;
+  onHover: (spot: Highlight) => void;
+  onUnhover: (spot: Highlight) => void;
+  onPointerDown: (siteId: string, e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerCancel: () => void;
+}
+
+interface Props {
+  view: RoutingView;
+  lit: Highlight | null;
+  focus: Focus;
+  isRule: boolean;
+  draggedSiteId: string | null;
+  handlers: PillHandlers;
+}
+
+/**
+ * The website column. Per policy: the busiest websites, then a dashed
+ * "+N more" bundle (or "Show less" when open). In Rule mode a website pill has
+ * a plug on its left and can be dragged onto a basket. Each pill does a tiny
+ * bounce when its kitten arrives (same cycle as the courier).
+ */
+export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }: Props) {
+  const anyLit = lit !== null;
+  return (
+    <>
+      {view.items.map((item) => {
+        const policy = view.policyById[item.policy];
+        if (!policy) return null;
+        const coat = COAT_COLORS[policy.node.fur];
+        const route = item.route;
+        const siteId = route?.site.id ?? null;
+        const isBundle = item.kind === 'bundle';
+        const selected = !!siteId && focus?.kind === 'site' && focus.id === siteId;
+        const dragged = !!siteId && siteId === draggedSiteId;
+        const draggable = isRule && !!route;
+        const courier = item.courier;
+
+        const label = route ? route.site.host : isBundle ? `+${item.hidden.length} more` : 'Show less';
+        const aria = route
+          ? `${route.site.host}, via ${policy.name}, ${policy.node.name}`
+          : isBundle
+            ? `Show ${item.hidden.length} more websites in ${policy.name}`
+            : `Show fewer websites in ${policy.name}`;
+        const groupSpot: Highlight = { kind: 'group', id: item.policy };
+        const siteSpot: Highlight | null = siteId ? { kind: 'site', id: siteId } : null;
+
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className={cx(
+              'mc-site',
+              !route && 'is-bundle',
+              anyLit && itemIsLit(item, lit) && 'is-lit',
+              (selected || dragged) && 'is-on',
+              draggable && 'is-draggable',
+              dragged && 'is-dragging',
+            )}
+            style={{
+              top: item.y - MAP.siteHeight / 2,
+              animation:
+                courier && item.width > 0
+                  ? `mc-arrive ${courier.cycle.toFixed(2)}s linear -${courier.delay.toFixed(2)}s infinite`
+                  : undefined,
+            }}
+            aria-pressed={route ? selected : undefined}
+            aria-label={aria}
+            onClick={() => {
+              if (siteId) handlers.onSiteClick(siteId);
+              else handlers.onExpand(isBundle ? item.policy : null);
+            }}
+            onPointerDown={siteId ? (e) => handlers.onPointerDown(siteId, e) : undefined}
+            onPointerMove={siteId ? handlers.onPointerMove : undefined}
+            onPointerUp={siteId ? handlers.onPointerUp : undefined}
+            onPointerCancel={siteId ? handlers.onPointerCancel : undefined}
+            onMouseEnter={siteSpot ? () => handlers.onHover(siteSpot) : isBundle ? () => handlers.onHover(groupSpot) : undefined}
+            onMouseLeave={siteSpot ? () => handlers.onUnhover(siteSpot) : isBundle ? () => handlers.onUnhover(groupSpot) : undefined}
+          >
+            {draggable && <span className="mc-site__plug" style={{ borderColor: coat.band }} aria-hidden="true" />}
+            <span className="mc-site__icon" style={{ background: coat.soft }} aria-hidden="true">
+              <SiteIcon kind={route ? route.site.kind : isBundle ? 'more' : 'less'} color={coat.ink} />
+            </span>
+            <span className="mc-site__host">{label}</span>
+            {item.width > 0 && <span className="mc-site__rate">{formatRate(item.kbps)}</span>}
+          </button>
+        );
+      })}
+    </>
+  );
+}

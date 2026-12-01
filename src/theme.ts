@@ -30,6 +30,23 @@ export const FURS: Record<Fur, FurPalette> = {
   lilac: { fur: '#C9BCEB', dark: '#9C88D8', light: '#F3EEFD', eye: '#2A2340' },
 };
 
+/**
+ * Identity colour of each coat. A cat's yarn bands, collar, rule dots and the
+ * icons of the websites it carries all use it, so "which cat" reads at a glance.
+ * `ink` is dark enough for text and icons on `soft`.
+ */
+export const COAT_COLORS: Record<Fur, { band: string; soft: string; ink: string }> = {
+  ginger: { band: '#F0A050', soft: '#FFEBD6', ink: '#8A4A10' },
+  grey: { band: '#7D93C4', soft: '#E6ECF7', ink: '#33466E' },
+  siamese: { band: '#B08968', soft: '#F3E9E0', ink: '#6B4A33' },
+  black: { band: '#5E4E86', soft: '#E9E5F2', ink: '#3A2F57' },
+  white: { band: '#B9B2CB', soft: '#F1EFF6', ink: '#4A4560' },
+  lilac: { band: '#9C88D8', soft: '#F1ECFB', ink: '#4A2F9E' },
+};
+
+/** Basket colours: wicker stripes, the latency track and the group label pill. */
+export const WICKER = { light: '#F3EADF', dark: '#EADDCD', track: '#CDBBA5', ink: '#6B4A33' } as const;
+
 /** Paw / accent colours used by the sidebar and stat tiles. */
 export const ACCENTS = {
   lilac: { main: '#8C72E0', soft: '#EFEAFB' },
@@ -39,7 +56,7 @@ export const ACCENTS = {
   violet: { main: '#9C88D8', soft: '#F1ECFB' },
 } as const;
 
-/** Rule-type chip colours. */
+/** Rule-type chip colours (rule list, gate numbers). */
 export const RULE_CHIP: Record<string, { bg: string; ink: string }> = {
   'DOMAIN-SUFFIX': { bg: '#EFE9FC', ink: '#4A2F9E' },
   'DOMAIN-KEYWORD': { bg: '#FFF0E1', ink: '#8A4A10' },

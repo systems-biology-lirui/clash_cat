@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_RULES, DIRECT_ID, SITES } from '../data/demo';
+import { BASE_RULES, DIRECT_ID, GLOBAL_POLICY_ID, SITES } from '../data/demo';
 import type { Rule, Site } from '../types';
-import { hasDomainSuffix, matchRule, normalizeHost, rerouteSite, resolveNodeId, toClashLine } from './rules';
+import {
+  hasDomainSuffix,
+  matchRule,
+  normalizeHost,
+  orderedRules,
+  rerouteSite,
+  resolvePolicy,
+  shortRuleValue,
+  toClashLine,
+} from './rules';
 
 const site = (id: string): Site => {
   const found = SITES.find((s) => s.id === id);
   if (!found) throw new Error(`unknown site ${id}`);
+  return found;
+};
+const rule = (id: string): Rule => {
+  const found = BASE_RULES.find((r) => r.id === id);
+  if (!found) throw new Error(`unknown rule ${id}`);
   return found;
 };
 
@@ -28,63 +42,79 @@ describe('hasDomainSuffix', () => {
 describe('matchRule (first match wins)', () => {
   const cases: Array<[string, string]> = [
     ['claude.ai', 'r1'],
-    ['api.github.com', 'r2'],
-    ['scholar.google.com', 'r3'],
-    ['googlevideo.com', 'r3'], // keyword rule #3 is above GEOSITE youtube #4
-    ['youtu.be', 'r4'],
-    ['bilibili.com', 'r5'],
-    ['www.gov.cn', 'r5'],
-    ['arxiv.org', 'r6'],
+    ['huggingface.co', 'r2'],
+    ['api.github.com', 'r3'],
+    ['scholar.google.com', 'r4'],
+    ['googlevideo.com', 'r4'], // keyword rule #4 sits above GEOSITE youtube #5
+    ['youtube.com', 'r5'],
+    ['youtu.be', 'r5'],
+    ['open.spotify.com', 'r6'],
+    ['bilibili.com', 'r7'],
+    ['www.gov.cn', 'r7'],
+    ['arxiv.org', 'r8'],
   ];
   it.each(cases)('%s -> %s', (host, ruleId) => {
     expect(matchRule(BASE_RULES, host)?.rule.id).toBe(ruleId);
   });
+
+  it('returns null when no rule matches', () => {
+    expect(matchRule([rule('r1')], 'arxiv.org')).toBeNull();
+  });
 });
 
-describe('resolveNodeId', () => {
-  const rule = BASE_RULES[0] as Rule;
+describe('resolvePolicy', () => {
   it('follows the rule in rule mode', () => {
-    expect(resolveNodeId('rule', rule, 'hk')).toBe(rule.target);
+    expect(resolvePolicy('rule', rule('r5'))).toBe('stream');
   });
-  it('uses the global node in global mode', () => {
-    expect(resolveNodeId('global', rule, 'hk')).toBe('hk');
+  it('sends everything to the global group in global mode', () => {
+    expect(resolvePolicy('global', rule('r5'))).toBe(GLOBAL_POLICY_ID);
   });
-  it('goes direct in direct mode', () => {
-    expect(resolveNodeId('direct', rule, 'hk')).toBe(DIRECT_ID);
+  it('goes direct in direct mode, and when nothing matched', () => {
+    expect(resolvePolicy('direct', rule('r5'))).toBe(DIRECT_ID);
+    expect(resolvePolicy('rule', null)).toBe(DIRECT_ID);
   });
 });
 
 describe('rerouteSite', () => {
   it('adds a DOMAIN-SUFFIX rule at the top', () => {
-    const custom = rerouteSite([], BASE_RULES, site('youtube'), 'tokyo');
+    const custom = rerouteSite([], BASE_RULES, site('youtube'), 'ai');
     expect(custom).toHaveLength(1);
-    expect(custom[0]).toMatchObject({ type: 'DOMAIN-SUFFIX', value: 'youtube.com', target: 'tokyo', custom: true });
-    expect(matchRule([...custom, ...BASE_RULES], 'youtube.com')?.rule.target).toBe('tokyo');
+    expect(custom[0]).toMatchObject({ type: 'DOMAIN-SUFFIX', value: 'youtube.com', target: 'ai', custom: true });
+    expect(matchRule(orderedRules(custom, BASE_RULES), 'youtube.com')?.rule.target).toBe('ai');
   });
 
   it('replaces an older custom rule for the same site', () => {
-    const first = rerouteSite([], BASE_RULES, site('youtube'), 'tokyo');
-    const second = rerouteSite(first, BASE_RULES, site('youtube'), 'hk');
+    const first = rerouteSite([], BASE_RULES, site('youtube'), 'ai');
+    const second = rerouteSite(first, BASE_RULES, site('youtube'), 'proxy');
     expect(second).toHaveLength(1);
-    expect(second[0]?.target).toBe('hk');
+    expect(second[0]?.target).toBe('proxy');
   });
 
-  it('removes the custom rule when the site goes back to its original cat', () => {
-    const custom = rerouteSite([], BASE_RULES, site('youtube'), 'tokyo');
-    expect(rerouteSite(custom, BASE_RULES, site('youtube'), 'us')).toEqual([]);
+  it('removes the custom rule when the site goes back to where its rules send it', () => {
+    const custom = rerouteSite([], BASE_RULES, site('youtube'), 'ai');
+    expect(rerouteSite(custom, BASE_RULES, site('youtube'), 'stream')).toEqual([]);
   });
 
   it('only affects the dragged site', () => {
-    const custom = rerouteSite([], BASE_RULES, site('bilibili'), 'tokyo');
-    const rules = [...custom, ...BASE_RULES];
-    expect(matchRule(rules, 'bilibili.com')?.rule.target).toBe('tokyo');
+    const custom = rerouteSite([], BASE_RULES, site('bilibili'), 'proxy');
+    const rules = orderedRules(custom, BASE_RULES);
+    expect(matchRule(rules, 'bilibili.com')?.rule.target).toBe('proxy');
     expect(matchRule(rules, 'zhihu.com')?.rule.target).toBe(DIRECT_ID);
+  });
+});
+
+describe('shortRuleValue', () => {
+  it('gives gates a short label', () => {
+    expect(shortRuleValue(rule('r1'))).toBe('claude.ai');
+    expect(shortRuleValue(rule('r2'))).toBe('*huggingface*');
+    expect(shortRuleValue(rule('r7'))).toBe('geosite:cn');
+    expect(shortRuleValue(rule('r8'))).toBe('the rest');
   });
 });
 
 describe('toClashLine', () => {
   it('formats rules like a Clash config', () => {
-    expect(toClashLine(BASE_RULES[1] as Rule, 'Tokyo 01')).toBe('DOMAIN-SUFFIX,github.com,Tokyo 01');
-    expect(toClashLine(BASE_RULES[5] as Rule, 'Singapore 03')).toBe('MATCH,Singapore 03');
+    expect(toClashLine(rule('r3'), 'Proxy')).toBe('DOMAIN-SUFFIX,github.com,Proxy');
+    expect(toClashLine(rule('r8'), 'Proxy')).toBe('MATCH,Proxy');
   });
 });

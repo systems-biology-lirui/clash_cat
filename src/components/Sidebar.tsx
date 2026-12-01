@@ -25,7 +25,7 @@ export function Sidebar({ nav, onNav }: Props) {
         <Cat fur="lilac" size={48} blink className="mc-breathe" />
         <div className="mc-brand__text">
           <span className="mc-display mc-brand__name">Meow Clash</span>
-          <span className="mc-small mc-muted">v0.3</span>
+          <span className="mc-small mc-muted">v0.5</span>
         </div>
       </div>
 

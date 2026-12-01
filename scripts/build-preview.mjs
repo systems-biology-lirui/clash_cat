@@ -22,7 +22,7 @@ if (!existsSync(join(dist, 'index.html'))) {
 
 const readAsset = (href) => readFileSync(join(dist, href.replace(/^\.?\//, '')), 'utf8');
 
-let html = readFileSync(join(dist, 'index.html'), 'utf8');
+let html = readFileSync(join(dist, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 
 // <link rel="stylesheet" href="./assets/x.css">  ->  <style>…</style>
 html = html.replace(

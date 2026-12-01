@@ -397,6 +397,145 @@ button {
   padding: 6px 16px;
   font-size: 13px;
 }
+
+/* ---------- Read-only configuration ---------- */
+
+.mc-config {
+  container-type: inline-size;
+}
+.mc-config__file {
+  overflow-wrap: anywhere;
+}
+.mc-config__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 2px 6px 22px;
+}
+.mc-config__map {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr) auto minmax(0, 1.1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--mc-surface-2);
+}
+.mc-config__column {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mc-config__arrow {
+  display: grid;
+  place-items: center;
+  margin-top: 41px;
+  color: var(--mc-accent);
+}
+.mc-config__field {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--mc-line-strong);
+  border-radius: 12px;
+  background: var(--mc-card);
+}
+.mc-config__rules,
+.mc-config__members {
+  display: grid;
+  gap: 6px;
+  max-height: min(420px, 55vh);
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+.mc-config .mc-config__gate {
+  position: static;
+  width: 100%;
+  min-height: 50px;
+  text-align: left;
+}
+.mc-config__rule-text {
+  display: grid;
+  min-width: 0;
+}
+.mc-config__truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-config__policy {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 132px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.mc-config .mc-config__basket {
+  position: relative;
+  left: auto;
+  width: 100%;
+  height: auto;
+  padding: 12px 12px 35px;
+  border-color: var(--mc-line-strong);
+}
+.mc-config__selection,
+.mc-config__member {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--mc-line);
+  border-radius: 12px;
+  background: var(--mc-card);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mc-config__selection {
+  flex-direction: column;
+}
+.mc-config__member {
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+}
+.mc-config__member .mc-muted {
+  margin-left: auto;
+  text-align: right;
+}
+button.mc-config__member:hover {
+  border-color: var(--mc-accent);
+}
+.mc-config-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mc-card);
+  color: #982c52;
+  font-weight: 700;
+}
+@container (max-width: 690px) {
+  .mc-config__map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-config__arrow {
+    justify-self: center;
+    margin-top: 0;
+    transform: rotate(90deg);
+  }
+  .mc-config__rules,
+  .mc-config__members {
+    max-height: 220px;
+  }
+}
+
 .mc-icon-btn {
   width: 44px;
   height: 44px;

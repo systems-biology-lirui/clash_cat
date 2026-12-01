@@ -5,8 +5,8 @@ Proxy nodes are cats, policy groups are baskets of cats, websites are little pil
 kittens carry your traffic along yarn — so you can *see* which website goes through which group
 and which cat, and change it by dragging.
 
-> Status: **v0.5, demo data.** The app runs on sample cats, groups, websites and rules
-> (`src/data/demo.ts`). Connecting to a real mihomo core is the next step —
+> Status: **v0.5, demo and read-only config preview.** The routing demo runs on sample cats,
+> groups, websites and rules (`src/data/demo.ts`). Connecting to a real mihomo core is a later step —
 > see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Preview without installing anything
@@ -16,6 +16,14 @@ file) and double-click it. It is the whole app in one file (CSS and JS inlined),
 `file://` with no server. Offline it falls back to system fonts.
 
 After changing the code, rebuild it with `npm run preview:html` and commit the new file.
+
+## Inspect a local Clash config
+
+Choose **Open config** and select a Clash or mihomo `.yaml` / `.yml` file. Search the rules,
+click a rule to see its target, or select a policy to inspect its members. The app reads the
+file in the browser and displays configuration only. It keeps the preview in memory and
+never changes the original file, contacts the core, or downloads providers. **Back to demo**
+closes the config preview.
 
 ## What the map shows
 

@@ -183,6 +183,8 @@ band paths morph over 0.45 s (CSS `d` transition).
 | Click "+N more" / "Show less" | open / close a policy's bundle | done |
 | Rule / Global / Direct | proxy mode | done |
 | Test a domain | which gate catches it → group → cat | done |
+| **Open config** | inspect a local Clash YAML file in a read-only map | done |
+| Click an imported rule or group member | inspect its configured target and members | done |
 | Drag a gate up or down | reorder rules | todo |
 | Long-press a cat | test that cat's latency | todo |
 | Drag a cat into another basket | add it to that group (needs a config write) | todo |
@@ -200,6 +202,14 @@ band paths morph over 0.45 s (CSS `d` transition).
 4. If the other rules already send the website there, no rule is added (dragging a website back
    removes its custom rule).
 5. If the website lands in a closed bundle, the bundle opens so you can see it.
+
+### Config preview
+
+Open a local YAML file to see its numbered rules, policy baskets and member cats. Search
+keeps the original rule numbers. Clicking a rule follows its target, and clicking a nested
+group follows that reference. The preview shows the declarations in the file, including
+explicit defaults and provider names. Live selections, latency and traffic require a core
+connection and are absent here. Returning to the demo closes the file preview.
 
 ### Modes
 
@@ -325,6 +335,7 @@ DIRECT, one `NodeLoad` per cat, the gates, the pill items (with bundles) and eve
 - **Open question:** the basket idea (group = basket) is agreed, but its exact look should blend
   better with the rest of the style. Explore new looks as variations of v0.5, one change at a time.
 
-Known limits: demo data only (traffic and latency are simulated); only the Routing page exists;
+Known limits: traffic and latency are simulated in the demo and absent in the file preview;
+only the Routing page exists;
 the map has a fixed width and scrolls on narrow screens; custom rules are not saved between
 visits yet.

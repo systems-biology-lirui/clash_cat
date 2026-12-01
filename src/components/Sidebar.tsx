@@ -14,11 +14,12 @@ const NAV: Array<{ id: NavId; label: string; color: string }> = [
 
 interface Props {
   nav: NavId;
+  showProfile: boolean;
   onNav: (nav: NavId) => void;
 }
 
 /** Only "Routing" has a page so far; the other items are placeholders. */
-export function Sidebar({ nav, onNav }: Props) {
+export function Sidebar({ nav, showProfile, onNav }: Props) {
   return (
     <nav aria-label="Main" className="mc-sidebar">
       <div className="mc-brand">
@@ -44,11 +45,13 @@ export function Sidebar({ nav, onNav }: Props) {
         ))}
       </div>
 
-      <div className="mc-profile">
-        <span className="mc-eyebrow">Profile</span>
-        <span className="mc-profile__name">[YOUR PROFILE NAME]</span>
-        <span className="mc-small mc-muted">Updated 2h ago</span>
-      </div>
+      {showProfile && (
+        <div className="mc-profile">
+          <span className="mc-eyebrow">Profile</span>
+          <span className="mc-profile__name">[YOUR PROFILE NAME]</span>
+          <span className="mc-small mc-muted">Updated 2h ago</span>
+        </div>
+      )}
     </nav>
   );
 }

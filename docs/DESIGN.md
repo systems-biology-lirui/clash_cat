@@ -188,6 +188,8 @@ band paths morph over 0.45 s (CSS `d` transition).
 | Rule / Global / Direct | proxy mode | done |
 | Test a domain | which gate catches it → group → cat | done |
 | **Config → Choose file / Try sample** | inspect a Clash YAML file in a read-only map | done |
+| **Add recording / Try sample recording** | play recorded traffic with routes estimated from the open config | done |
+| Scrub the replay timeline | inspect an earlier or later traffic bucket | done |
 | Click a rule block or basket in Config | inspect the block's rules or the group's members | done |
 | Test or click a domain in Config | show the offline route and play one courier trip | done |
 | Click a configured member or dialer reference | inspect the referenced node or group | done |
@@ -222,6 +224,17 @@ when any group in the chain is automatic. Details labels each group step. The gl
 provider contents, current connections, live selections
 and latency are unknown offline. A domain click plays one courier trip and reduced motion hides
 it. The Rules panel preserves the original numbers across search and pagination.
+
+### Config replay
+
+Load a recording after opening a config. Band width and kitten size use the recorded upload
+and download rates. The offline YAML evaluator estimates rules, destination picks and dialer
+hops. Kittens travel at one speed because the recording has no latency measurements.
+
+The whole recording determines gate and pill placement. The timeline updates widths without
+reordering them. Quiet gates and pills fade until they carry traffic. Details shows the matching
+rule for each exact host in a grouped pill and expands the configured dialer chain. Replay
+reads files in memory. Close clears the config and recording.
 
 ### Modes
 

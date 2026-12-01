@@ -68,6 +68,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               !route && 'is-bundle',
               anyLit && itemIsLit(item, lit) && 'is-lit',
               (selected || dragged) && 'is-on',
+              view.replay && item.kind !== 'less' && item.width === 0 && 'is-quiet',
               draggable && 'is-draggable',
               dragged && 'is-dragging',
             )}
@@ -98,7 +99,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
             </span>
             <span className="mc-site__host">{label}</span>
             {policy.config && route?.configMark && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
-            {!policy.config && item.width > 0 && <span className="mc-site__rate">{formatRate(item.kbps)}</span>}
+            {(!policy.config || view.replay) && item.kind !== 'less' && (view.replay || item.width > 0) && <span className="mc-site__rate">{view.replay && item.kbps === 0 ? '0 B' : formatRate(item.kbps)}</span>}
           </button>
         );
       })}

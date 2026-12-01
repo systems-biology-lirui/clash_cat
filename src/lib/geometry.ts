@@ -76,6 +76,7 @@ export const CONFIG_MAP = {
   compactCat: 36,
   compactTag: 22,
   inlineLane: 98,
+  dialerX: 596,
   maxGates: 14,
   maxMembers: 6,
   band: 3,
@@ -177,9 +178,9 @@ export function sitePath(yOut: number, pillY: number, catSize: number = MAP.catS
 }
 
 /** Global / Direct mode: Rules cat -> the one policy cat that takes everything. */
-export function bypassPath(anchorY: number): string {
+export function bypassPath(anchorY: number, catSize: number = MAP.catSize): string {
   const c = MAP.ctrl.bypass;
-  return `M${MAP.ruleCatRight} ${MAP.centerY} C ${c} ${MAP.centerY}, ${c} ${anchorY}, ${CAT_IN_X} ${anchorY}`;
+  return `M${MAP.ruleCatRight} ${MAP.centerY} C ${c} ${MAP.centerY}, ${c} ${anchorY}, ${MAP.catX - catSize / 2} ${anchorY}`;
 }
 
 // ---------- Courier trips ----------
@@ -216,22 +217,24 @@ const sCurve = (x0: number, y0: number, cx: number, x1: number, y1: number) =>
   cubicLength({ x: x0, y: y0 }, { x: cx, y: y0 }, { x: cx, y: y1 }, { x: x1, y: y1 });
 
 /** The last leg of every trip: through the policy cat, then out to the pill. */
-function tail(yIn: number, yOut: number, pillY: number): Trip {
+function tail(yIn: number, yOut: number, pillY: number, catSize: number): Trip {
+  const end = MAP.catX + catSize / 2;
   const c = MAP.ctrl.site;
   return {
-    path: ` L ${CAT_OUT_X} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`,
-    length: Math.hypot(CAT_OUT_X - CAT_IN_X, yOut - yIn) + sCurve(CAT_OUT_X, yOut, c, MAP.siteLeft, pillY),
+    path: ` L ${end} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`,
+    length: Math.hypot(catSize, yOut - yIn) + sCurve(end, yOut, c, MAP.siteLeft, pillY),
   };
 }
 
 /** Rule mode: laptop -> Rules cat -> gate -> policy cat -> pill, following the bands. */
-export function gateTrip(yFan: number, gateY: number, yIn: number, yOut: number, pillY: number): Trip {
+export function gateTrip(yFan: number, gateY: number, yIn: number, yOut: number, pillY: number, catSize: number = MAP.catSize): Trip {
   const { centerY: cy, laptopRight, ruleCatLeft, ruleCatRight, gateLeft, gateRight, ctrl } = MAP;
-  const end = tail(yIn, yOut, pillY);
+  const entry = MAP.catX - catSize / 2;
+  const end = tail(yIn, yOut, pillY, catSize);
   const path =
     `M${laptopRight} ${cy} L ${ruleCatLeft} ${cy} L ${ruleCatRight} ${r1(yFan)} ` +
     `C ${ctrl.fan} ${r1(yFan)}, ${ctrl.fan} ${gateY}, ${gateLeft} ${gateY} L ${gateRight} ${gateY} ` +
-    `C ${ctrl.gate} ${gateY}, ${ctrl.gate} ${r1(yIn)}, ${CAT_IN_X} ${r1(yIn)}` +
+    `C ${ctrl.gate} ${gateY}, ${ctrl.gate} ${r1(yIn)}, ${entry} ${r1(yIn)}` +
     end.path;
   const length =
     ruleCatLeft -
@@ -239,20 +242,21 @@ export function gateTrip(yFan: number, gateY: number, yIn: number, yOut: number,
     Math.hypot(ruleCatRight - ruleCatLeft, yFan - cy) +
     sCurve(ruleCatRight, yFan, ctrl.fan, gateLeft, gateY) +
     (gateRight - gateLeft) +
-    sCurve(gateRight, gateY, ctrl.gate, CAT_IN_X, yIn) +
+    sCurve(gateRight, gateY, ctrl.gate, entry, yIn) +
     end.length;
   return { path, length };
 }
 
 /** Global / Direct mode: laptop -> Rules cat -> straight to the policy cat -> pill. */
-export function bypassTrip(anchorY: number, yOut: number, pillY: number): Trip {
+export function bypassTrip(anchorY: number, yOut: number, pillY: number, catSize: number = MAP.catSize): Trip {
   const { centerY: cy, laptopRight, ruleCatLeft, ruleCatRight, ctrl } = MAP;
-  const end = tail(anchorY, yOut, pillY);
+  const entry = MAP.catX - catSize / 2;
+  const end = tail(anchorY, yOut, pillY, catSize);
   const path =
     `M${laptopRight} ${cy} L ${ruleCatLeft} ${cy} L ${ruleCatRight} ${cy} ` +
-    `C ${ctrl.bypass} ${cy}, ${ctrl.bypass} ${anchorY}, ${CAT_IN_X} ${anchorY}` +
+    `C ${ctrl.bypass} ${cy}, ${ctrl.bypass} ${anchorY}, ${entry} ${anchorY}` +
     end.path;
-  const length = ruleCatRight - laptopRight + sCurve(ruleCatRight, cy, ctrl.bypass, CAT_IN_X, anchorY) + end.length;
+  const length = ruleCatRight - laptopRight + sCurve(ruleCatRight, cy, ctrl.bypass, entry, anchorY) + end.length;
   return { path, length };
 }
 
@@ -279,4 +283,22 @@ export function hitPolicy(p: Point, layout: PolicyLayout): PolicyId | null {
   const directY = layout.anchor[DIRECT_ID];
   if (directY !== undefined && Math.hypot(p.x - MAP.catX, p.y - directY) < MAP.directDropRadius) return DIRECT_ID;
   return null;
+}
+
+/** The point on an incoming cubic band where the replay hop is drawn. */
+export function dialerPosition(gateY: number | undefined, anchor: number, catSize: number = MAP.catSize): number {
+  const control = gateY === undefined ? MAP.ctrl.bypass : MAP.ctrl.gate;
+  const start = gateY === undefined ? MAP.ruleCatRight : MAP.gateRight;
+  const end = MAP.catX - catSize / 2;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const t = (lo + hi) / 2;
+    const x = (1 - t) ** 3 * start + 3 * (1 - t) * t * control + t ** 3 * end;
+    if (x < CONFIG_MAP.dialerX) lo = t;
+    else hi = t;
+  }
+  const t = (lo + hi) / 2;
+  const from = gateY ?? MAP.centerY;
+  return from + (anchor - from) * t * t * (3 - 2 * t);
 }

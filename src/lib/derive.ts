@@ -77,6 +77,7 @@ export interface GateView {
   yFan: number;
   /** Where its band reaches its policy cat (stacked per policy). */
   yIn: number;
+  branches?: { target: PolicyId; width: number; y: number }[];
   config?: {
     num: string;
     label: string;
@@ -117,6 +118,8 @@ export interface PillItem {
 }
 
 export interface RoutingView {
+  replay?: boolean;
+  unassigned?: { policy: PolicyView; width: number }[];
   /** Effective rule list: custom rules first, then base rules. */
   rules: Rule[];
   routes: SiteRoute[];

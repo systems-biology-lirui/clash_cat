@@ -1,5 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
+import sampleRecording from '../../../fixtures/sample-recording.json?raw';
 import sample from '../../../fixtures/sample-config.yaml?raw';
+import { MAP } from '../../lib/geometry';
+import { parseRecording } from '../../lib/config/recording';
+import { prepareReplay, replayRate } from '../../lib/config/replay';
 import { domainName } from '../../lib/config/evaluate';
 import { parseConfig, type ConfigModel } from '../../lib/config/parse';
 import { configView } from '../../lib/config/view';
@@ -9,6 +13,7 @@ import { cx } from '../cx';
 import { SearchIcon } from '../icons';
 import { ConfigDetails } from './ConfigDetails';
 import { ConfigMap } from './ConfigMap';
+import { ReplayTimeline } from './ReplayTimeline';
 
 const PAGE_SIZE = 24;
 const MAX_TESTED = 12;
@@ -78,7 +83,38 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const rulePanel = useRef<HTMLElement>(null);
-  const data = useMemo(() => configView(config, { hosts, expanded, reveal }), [config, hosts, expanded, reveal]);
+  const [replay, setReplay] = useState<ReturnType<typeof prepareReplay> | null>(null);
+  const [bucket, setBucket] = useState(0);
+  const [recordingError, setRecordingError] = useState('');
+  const recordingPicker = useRef<HTMLInputElement>(null);
+  const recordingRequest = useRef(0);
+  const staticData = useMemo(() => configView(config, { hosts, expanded, reveal }), [config, hosts, expanded, reveal]);
+  const frames = useMemo(() => replay && (expanded ? replay.frameSet(expanded) : replay.collapsed), [replay, expanded]);
+  const data = frames ? frames(bucket) : staticData;
+  const currentBucket = replay?.buckets.get(bucket);
+  const group = selected?.kind === 'site' ? replay?.groupById.get(selected.id) : undefined;
+  const expandedHosts = replay && expanded ? data.view.policyById[expanded]?.routes.slice(MAP.maxVisibleSites)
+    .flatMap((route) => replay.groupById.get(route.site.id)?.hosts ?? []) : undefined;
+
+  async function openRecording(read: () => string | Promise<string>) {
+    const request = ++recordingRequest.current;
+    setRecordingError('');
+    try {
+      const recording = parseRecording(await read());
+      if (request !== recordingRequest.current) return;
+      setReplay(prepareReplay(config, recording));
+      setBucket(0);
+      setSelected(null);
+      setHover(null);
+      setFlight(null);
+      setExpanded(null);
+      setReveal('');
+      setQuery('');
+      setPage(0);
+    } catch {
+      if (request === recordingRequest.current) setRecordingError('Could not read this traffic recording.');
+    }
+  }
 
   function select(spot: Highlight) {
     setHover(null);
@@ -110,7 +146,8 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
   return (
     <>
       <ConfigMap view={data.view} selected={selected} hover={hover} flight={flight}
-        onSelect={select} onHover={setHover} onGate={selectGate} onSite={fly}
+        onSelect={select} onHover={setHover} onGate={selectGate} onSite={replay ? (id) => select({ kind: 'site', id }) : fly}
+        chains={replay?.chains}
         onExpand={(policy) => { setReveal(''); setExpanded(policy); }}>
         <div className="mc-card__head">
           <div className="mc-grow">
@@ -120,10 +157,32 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
           <div className="mc-card__tools">
             <span className="mc-pill">{config.mode === 'direct' ? 'All direct' : config.mode === 'global' ? 'Global · pick unknown' : 'Rule mode'}</span>
             <span className="mc-pill">Read-only</span>
+            {replay && <span className="mc-pill">Paths estimated from config</span>}
             <button type="button" className="mc-btn mc-btn--ghost" onClick={onClose}>Close</button>
           </div>
         </div>
-        <form className="mc-tester mc-config-tester" onSubmit={(event) => {
+        <div className="mc-card__tools mc-replay-tools">
+          <button type="button" className="mc-btn mc-btn--ghost" onClick={() => recordingPicker.current?.click()}>Add recording</button>
+          <button type="button" className="mc-btn mc-btn--ghost" onClick={() => void openRecording(() => sampleRecording)}>Try sample recording</button>
+          <input type="file" ref={recordingPicker} accept=".json,application/json" aria-label="Traffic recording file" hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void openRecording(() => file.text());
+            }} />
+          {recordingError && <p className="mc-config-error" role="alert">{recordingError}</p>}
+          {replay && selected && <button type="button" className="mc-btn mc-btn--ghost"
+            onClick={() => { setSelected(null); setHover(null); }}>Show all</button>}
+        </div>
+        {replay && <ReplayTimeline key={recordingRequest.current} bucket={bucket} count={replay.count}
+          seconds={replay.bucketSeconds} onBucket={setBucket} />}
+        {expandedHosts && expandedHosts.length > 0 && <ul className="mc-replay-hosts" aria-label="Expanded websites">
+          {expandedHosts.map(({ host, outcome }) => <li key={host}>
+            <span>{host} {outcome.rule && `· #${outcome.rule.num}`}</span>
+            <span>{replayRate(currentBucket?.hosts.get(host))}</span>
+          </li>)}
+        </ul>}
+        {!replay && <form className="mc-tester mc-config-tester" onSubmit={(event) => {
           event.preventDefault();
           const host = domainName(hostText);
           setInvalid(!host);
@@ -148,7 +207,7 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
           <span className="mc-small mc-muted" aria-live="polite">
             {selectedSite && selected ? `${selected.id} → ${selectedSite.target ?? 'No known target'}${selectedSite.earlier.length ? ' ?' : ''}` : ''}
           </span>
-        </form>
+        </form>}
       </ConfigMap>
 
       <div className="mc-row">
@@ -176,6 +235,7 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
                       <span className="mc-rule__type" style={{ background: tone?.bg, color: tone?.ink }}>{rule.type}</span>
                       <span className="mc-rule__value">{[rule.value, ...rule.options].filter(Boolean).join(' · ') || 'the rest'}</span>
                       <span className="mc-rule__target">{rule.target || 'Unknown'}</span>
+                      {replay && <span className="mc-small">{replayRate(currentBucket?.rules.get(rule.num))}</span>}
                     </button>
                   </li>
                 );
@@ -190,7 +250,8 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
             </div>
           )}
         </section>
-        <ConfigDetails config={config} data={data} selected={selected} onSelect={select} />
+        <ConfigDetails config={config} data={data} selected={selected} onSelect={select}
+          replay={replay ? { group, hostRates: currentBucket?.hosts, chains: replay.chains } : undefined} />
       </div>
     </>
   );

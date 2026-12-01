@@ -1643,3 +1643,37 @@ button {
     transition: none;
   }
 }
+
+.mc-replay-tools,
+.mc-replay-timeline { margin-bottom: 12px; justify-content: flex-start; }
+.mc-replay-timeline input { flex: 1 1 140px; min-width: 90px; accent-color: var(--mc-accent); }
+.mc-replay-timeline output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mc-replay-hosts { margin: 0 0 12px; padding-left: 20px; }
+.mc-replay-hosts li span + span { margin-left: 12px; }
+.mc-site.is-quiet { opacity: 0.5; }
+.mc-replay-hop {
+  position: absolute;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--mc-line-accent);
+  border-radius: 50%;
+  background: var(--mc-card);
+  color: var(--mc-ink);
+  font-weight: 800;
+  pointer-events: none;
+}
+.mc-replay-hop.is-automatic { border-style: dashed; }
+.mc-replay-via {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

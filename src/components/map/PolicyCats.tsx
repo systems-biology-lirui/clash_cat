@@ -17,6 +17,7 @@ interface Props {
   onToggle: (nodeId: string) => void;
   onInspectPolicy?: (id: PolicyId) => void;
   onHover: (spot: Highlight) => void;
+  viaByPolicy?: Map<PolicyId, string | undefined>;
   onUnhover: (spot: Highlight) => void;
 }
 
@@ -25,7 +26,7 @@ interface Props {
  * or the white DIRECT cat. Name tag above with signal bars and latency.
  * Sleeps (closed eyes, "z") when it carries nothing.
  */
-export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover }: Props) {
+export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover, viaByPolicy }: Props) {
   return (
     <>
       {view.policies.map((policy) => {
@@ -33,6 +34,7 @@ export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onT
         const cfg = policy.config;
         if (cfg?.kind === 'hidden') return null;
         const size = cfg?.catSize ?? MAP.catSize;
+        const via = viaByPolicy?.get(policy.id);
         const compact = size === CONFIG_MAP.compactCat;
         const busy = !!cfg || policy.routes.length > 0;
         const spot: Highlight = { kind: 'node', id: node.id };
@@ -63,6 +65,7 @@ export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onT
                 ? cfg.tag && <span className="mc-pcat__ms">{cfg.tag}</span>
                 : <><SignalBars ms={node.latencyMs} /><span className="mc-pcat__ms">{node.latencyMs} ms</span></>}
             </span>
+            {via && <span className="mc-pill mc-replay-via" title={via}>via {via}</span>}
             <span className={cx('mc-pcat__cat', over && 'is-over')} style={compact ? { width: size, height: size } : undefined} aria-hidden="true">
               {ring && <span className={cx('mc-pcat__ring', (isLit || over) && 'is-active', cfg?.auto && 'is-candidate')} />}
               {cfg?.kind === 'flap' && <span className="mc-cat-flap"><span /></span>}

@@ -101,8 +101,8 @@ Making recordings, live mode, latency, editing the config, saving anything.
 
 ## Done when
 
-- [ ] `npm test` and `npm run build` pass.
-- [ ] Tests:
+- [x] `npm test` and `npm run build` pass.
+- [x] Tests:
   - the gate set and the pill positions are identical at every bucket;
   - at every bucket, in = out at every cat, and the trunk equals the sum of the pill bands;
   - `google.example.com` and `www.example.com` never share a pill;
@@ -110,12 +110,12 @@ Making recordings, live mode, latency, editing the config, saving anything.
   - chains: node via node, node via an automatic group (dashed), via a provider (`?`), and a loop;
   - privacy: `FAKE-PRIVATE-NOTE` never appears in the parsed recording;
   - the recording parser rejects absolute or non-numeric `t` with a friendly error.
-- [ ] `grep -rnE "fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage" src/`
+- [x] `grep -rnE "fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage" src/`
   finds nothing new.
-- [ ] `npm run preview:html` was run and committed. Replay works from `preview/index.html` with
+- [x] `npm run preview:html` was run and committed. Replay works from `preview/index.html` with
   both sample files, with zero network requests.
-- [ ] The demo Routing page and the static Config view (no recording) look unchanged.
-- [ ] DESIGN.md: a short "Config replay" section (recorded vs estimated). ASSETS.md: the new
+- [x] The demo Routing page and the static Config view (no recording) look unchanged.
+- [x] DESIGN.md: a short "Config replay" section (recorded vs estimated). ASSETS.md: the new
   pieces (entry chip, via pill, timeline).
 
 ## When you reply

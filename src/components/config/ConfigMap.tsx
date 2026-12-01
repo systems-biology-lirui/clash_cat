@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { RoutingView } from '../../lib/derive';
-import { bypassTrip, gateTrip } from '../../lib/geometry';
+import { CONFIG_MAP, bypassTrip, dialerPosition, gateTrip } from '../../lib/geometry';
 import { sameHighlight } from '../../lib/highlight';
 import type { Focus, Highlight, PolicyId } from '../../types';
+import type { dialerChain } from '../../lib/config/replay';
 import { Cat } from '../Cat';
+import { Couriers } from '../map/Couriers';
 import { MapBands } from '../map/Bands';
 import { Baskets, MemberHeads } from '../map/Baskets';
 import { MapOrigin } from '../map/MapOrigin';
@@ -21,10 +23,11 @@ interface Props {
   onGate: (id: string) => void;
   onSite: (host: string) => void;
   onExpand: (policy: PolicyId | null) => void;
+  chains?: Map<PolicyId, ReturnType<typeof dialerChain>>;
   children: ReactNode;
 }
 
-export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, onGate, onSite, onExpand, children }: Props) {
+export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, onGate, onSite, onExpand, chains, children }: Props) {
   const lit = hover ?? selected;
   const focus: Focus = selected && selected.kind !== 'rule' ? { kind: selected.kind, id: selected.id } : null;
   const isRule = !view.bypass;
@@ -44,7 +47,20 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
           <Baskets view={view} lit={lit} focus={focus} dropTarget={null}
             onToggle={(id) => onSelect({ kind: 'group', id })} onHover={onHover} onUnhover={leave} />
           <MapBands view={view} lit={lit} isRule={isRule} draggedSiteId={null} />
-          {trip && policy && flight && (
+          {chains && [...chains].map(([id, hops]) => {
+            const first = hops[0];
+            const target = view.policyById[id];
+            if (!first || !target || target.kbps <= 0) return null;
+            const incoming = view.gates.find((gate) => gate.branches?.some((branch) => branch.target === id && branch.width > 0));
+            const branch = incoming?.branches?.find((branch) => branch.target === id);
+            const y = dialerPosition(incoming?.y, branch?.y ?? target.y, target.config?.catSize);
+            return <span key={id} className={`mc-replay-hop${first.auto || !first.fur ? ' is-automatic' : ''}`}
+              style={{ left: CONFIG_MAP.dialerX, top: y }} title={`Via ${first.name}`}>
+              {first.fur ? <Cat fur={first.fur} size={24} mini /> : '?'}
+            </span>;
+          })}
+          {view.replay && <Couriers view={view} lit={lit} draggedSiteId={null} />}
+          {trip && policy && flight && !view.replay && (
             <span className="mc-courier-layer mc-config-courier" key={flight.id} style={{ height: view.mapHeight }} aria-hidden="true">
               <span className="mc-courier" style={{ width: 20, height: 20, offsetPath: `path('${trip.path}')` }}>
                 <span className="mc-courier__body">
@@ -58,7 +74,8 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
           <RuleGates view={view} lit={lit} isRule={isRule} onHover={onHover} onUnhover={leave} onSelect={onGate} />
           <PolicyCats view={view} lit={lit} focus={focus} isRule={isRule} dragging={false} dropTarget={null}
             onToggle={(id) => onSelect({ kind: 'node', id })} onInspectPolicy={(id) => onSelect({ kind: 'group', id })}
-            onHover={onHover} onUnhover={leave} />
+            onHover={onHover} onUnhover={leave}
+            viaByPolicy={chains && new Map([...chains].map(([id, hops]) => [id, hops[0]?.name]))} />
           <MemberHeads view={view} onInspect={onSelect} />
           <SitePills view={view} lit={lit} focus={focus} isRule={false} draggedSiteId={null}
             handlers={{ onSiteClick: onSite, onExpand, onHover, onUnhover: leave }} />
@@ -69,6 +86,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
         <span className="mc-legend__item">Dotted = reject</span>
         <span className="mc-legend__item">≈ Likely match</span>
         <span className="mc-legend__item">? Uncertain route</span>
+        {view.replay && <span className="mc-legend__item">Speed: not recorded</span>}
       </div>
     </section>
   );

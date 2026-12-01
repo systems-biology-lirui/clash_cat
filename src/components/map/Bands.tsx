@@ -32,7 +32,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
   const anyLit = lit !== null;
   const height = view.mapHeight;
   const bypass = view.bypass;
-  const bypassD = bypass ? bypassPath(bypass.y) : HIDDEN_PATH;
+  const bypassD = bypass ? bypassPath(bypass.y, bypass.config?.catSize) : HIDDEN_PATH;
 
   return (
     <svg className="mc-layer" width={MAP.width} height={height} viewBox={`0 0 ${MAP.width} ${height}`} aria-hidden="true">
@@ -56,11 +56,16 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
         opacity={bypass?.config ? bandOpacity(anyLit, bypass.routes.some((route) => routeIsLit(route, lit))) : bypass ? 0.55 : 0}
       />
 
+      {view.unassigned?.map(({ policy, width }) => (
+        <path key={policy.id} className="mc-band" d={bypassPath(policy.y, policy.config?.catSize)}
+          stroke={strokeFor(policy)} strokeDasharray="2 6" strokeWidth={width} opacity={0.55} />
+      ))}
+
       <g>
         {view.gates.map((gate) => {
           const policy = view.policyById[gate.rule.target];
           const node = policy?.node;
-          const show = isRule && gate.width > 0 && !!(node || gate.config);
+          const show = isRule && (view.replay || gate.width > 0) && !!(node || gate.config);
           const fan = show ? fanPath(gate.yFan, gate.y) : HIDDEN_PATH;
           const out = show ? gateOutPath(gate.y, gate.yIn) : HIDDEN_PATH;
           const shared = {
@@ -75,7 +80,13 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
           return (
             <g key={gate.rule.id}>
               <path d={fan} style={morph(fan)} {...shared} />
-              {gate.config ? gate.config.targets.map((id) => {
+              {gate.branches ? gate.branches.map(({ target: id, width, y }) => {
+                const target = view.policyById[id];
+                if (!target || !show) return null;
+                const d = gateOutPath(gate.y, y, target.config?.catSize);
+                return <path key={id} d={d} style={morph(d)} {...shared}
+                  className={bandClass(target)} stroke={strokeFor(target)} strokeDasharray={dashFor(target)} strokeWidth={width} />;
+              }) : gate.config ? gate.config.targets.map((id) => {
                 const target = view.policyById[id];
                 if (!target || !show) return null;
                 const d = gateOutPath(gate.y, target.y, target.config?.catSize);
@@ -89,7 +100,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
 
       <g>
         {view.items.map((item) => {
-          if (item.width <= 0) return null;
+          if (item.kind === 'less' || (!view.replay && item.width <= 0)) return null;
           const policy = view.policyById[item.policy];
           if (!policy) return null;
           const d = sitePath(item.yOut, item.y, policy.config?.catSize);

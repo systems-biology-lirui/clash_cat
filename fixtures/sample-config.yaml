@@ -38,6 +38,7 @@ proxies:
     port: 8443
     password: "FAKE-PASSWORD-SG1"
   - name: "🇺🇸 美国 01"
+    dialer-proxy: "🇯🇵 日本节点"
     type: vless
     server: us1.example.com
     port: 443

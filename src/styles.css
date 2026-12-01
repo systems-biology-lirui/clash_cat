@@ -425,7 +425,7 @@ button {
 .mc-config-tester {
   margin: 8px 0 14px;
 }
-.mc-config-search {
+.mc-search.mc-config-search {
   flex: none;
 }
 .mc-config-rule {
@@ -439,9 +439,14 @@ button {
 .mc-config-rule .mc-rule__index {
   min-width: 30px;
 }
-.mc-config-gate {
+.mc-gate.mc-config-gate {
   min-height: 44px;
+  gap: 4px;
+  padding-inline: 6px 12px;
   text-align: left;
+}
+.mc-config-gate .mc-gate__value {
+  font-family: var(--mc-font-body);
 }
 .mc-config-gate .mc-gate__num {
   width: auto;
@@ -472,6 +477,13 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.mc-config-map .mc-pcat {
+  pointer-events: none;
+}
+.mc-config-map .mc-pcat__tag,
+.mc-config-map .mc-pcat__cat {
+  pointer-events: auto;
+}
 .mc-config-map .mc-pcat__ms,
 .mc-config-map .mc-site__host {
   font-size: 12px;
@@ -481,28 +493,28 @@ button {
 }
 .mc-config-mark {
   flex: none;
-  color: var(--mc-accent-ink);
+  color: var(--mc-muted);
   font-weight: 900;
 }
-.mc-config-head {
+.mc-head.mc-config-head {
   min-width: 26px;
   border-color: var(--mc-line-strong);
-  border-radius: 9px;
+  border-radius: 50%;
   background: var(--mc-card);
 }
-.mc-config-head.is-provider {
+.mc-head.mc-config-head.is-group {
+  background: repeating-linear-gradient(90deg, var(--mc-wicker-light) 0 4px, var(--mc-wicker-dark) 4px 8px);
+}
+.mc-head.mc-config-head.is-provider,
+.mc-head.mc-config-head.is-auto-group {
   border-style: dashed;
   color: var(--mc-accent-ink);
 }
-.mc-config-head span:not(.mc-cat):not([class]) {
-  overflow: hidden;
-  white-space: nowrap;
+.mc-config-head > span {
   font-size: 12px;
-  text-overflow: ellipsis;
 }
-.mc-config-head svg {
-  width: 22px;
-  flex: none;
+.mc-band.is-reject {
+  stroke-opacity: .72;
 }
 .mc-cat-flap {
   display: grid;

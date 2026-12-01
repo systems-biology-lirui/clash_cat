@@ -27,7 +27,9 @@ export function RuleGates({ view, lit, isRule, onHover, onUnhover, onSelect }: P
         const { rule } = gate;
         const n = gate.index + 1;
         const policy = view.policyById[rule.target];
-        const color = policy ? COAT_COLORS[policy.node.fur].band : '#B9B2CB';
+        const color = policy?.config?.kind === 'flap'
+          ? 'var(--mc-wicker-ink)'
+          : policy ? COAT_COLORS[policy.node.fur].band : '#B9B2CB';
         const chip = RULE_CHIP[gate.config?.type ?? rule.type] ?? { bg: '#EEEDF2', ink: '#4A4560' };
         const spot: Highlight = { kind: 'rule', id: rule.id };
         const isLit =

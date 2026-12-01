@@ -66,6 +66,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
       </div>
       <div className="mc-legend">
         <span className="mc-legend__item">Dashed = direct</span>
+        <span className="mc-legend__item">Dotted = reject</span>
         <span className="mc-legend__item">≈ Likely match</span>
         <span className="mc-legend__item">? Uncertain route</span>
       </div>

@@ -20,13 +20,15 @@ export interface SiteRoute {
   /** Width of its yarn band in px. */
   width: number;
   configMark?: string;
+  configLabel?: string;
 }
 
 export interface ConfigRimItem {
   id: string;
   label: string;
-  kind: 'node' | 'group' | 'provider' | 'more';
+  kind: 'node' | 'group' | 'provider' | 'auto' | 'more';
   fur?: ProxyNode['fur'];
+  auto?: boolean;
 }
 
 /** A basket (group) or the DIRECT lane, with the websites it carries. */

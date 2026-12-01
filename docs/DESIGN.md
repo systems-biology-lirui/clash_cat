@@ -217,8 +217,9 @@ basket. Uniform bands carry sample and tested domains. A dashed band means DIREC
 likely match from a small GEOSITE sample, and `?` points to earlier rules that could change the
 result. Details names those rules. A test assumes a TCP request on port 443.
 
-Basket rims show members in file order. The front cat is a configured default or an automatic
-group's first candidate. The global pick, provider contents, current connections, live selections
+Basket rims show members in file order. The front cat is a configured default or a candidate
+when any group in the chain is automatic. Details labels each group step. The global pick,
+provider contents, current connections, live selections
 and latency are unknown offline. A domain click plays one courier trip and reduced motion hides
 it. The Rules panel preserves the original numbers across search and pagination.
 

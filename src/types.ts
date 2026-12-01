@@ -1,5 +1,5 @@
 /** Coat colour of a cat. Each value maps to a palette in `src/theme.ts`. */
-export type Fur = 'ginger' | 'grey' | 'siamese' | 'black' | 'white' | 'lilac';
+export type Fur = 'ginger' | 'grey' | 'siamese' | 'black' | 'white' | 'lilac' | 'cream' | 'sage' | 'rose' | 'sky';
 
 /** An outbound proxy node, drawn as a cat. */
 export interface ProxyNode {

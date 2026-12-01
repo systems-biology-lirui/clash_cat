@@ -5,7 +5,6 @@ import { COAT_COLORS } from '../../theme';
 import type { Focus, Highlight, PolicyId } from '../../types';
 import { Cat } from '../Cat';
 import { cx } from '../cx';
-import { BasketIcon } from '../icons';
 
 interface BasketProps {
   view: RoutingView;
@@ -82,23 +81,29 @@ export function MemberHeads({ view, onSelect, onInspect }: HeadProps) {
           const { rim, height } = policy.config;
           const y = policy.basketTop + height - (MAP.basketHeight - MAP.basketTrackY);
           return rim.map((item, i) => {
-            const width = Math.min(72, Math.floor(MAP.trackWidth / Math.max(1, rim.length)));
+            const width = Math.min(MAP.headSize, Math.floor(MAP.trackWidth / rim.length));
+            let label = item.label;
+            if (item.kind === 'more') label = `Inspect more members of ${group.name}`;
+            if (item.kind === 'provider') label = `Provider: ${item.label} (not loaded)`;
             return (
               <button
                 key={`${group.id}-${item.id}`}
                 type="button"
-                className={cx('mc-head', 'mc-config-head', item.kind === 'provider' && 'is-provider')}
+                className={cx('mc-head', 'mc-config-head', item.kind === 'provider' && 'is-provider',
+                  item.kind === 'group' && 'is-group', item.auto && 'is-auto-group')}
                 style={{ left: trackX((i + .5) / rim.length) - width / 2, top: y - half, width }}
-                title={item.label}
-                aria-label={item.kind === 'more' ? `Inspect more members of ${group.name}` : `${item.kind} ${item.label}`}
+                title={label}
+                aria-label={label}
                 onClick={() => {
                   if (item.kind === 'node') onInspect?.({ kind: 'node', id: item.id });
                   else onInspect?.({ kind: 'group', id: item.kind === 'group' ? item.id : group.id });
                 }}
               >
-                {item.kind === 'node' && <Cat fur={item.fur ?? 'grey'} size={20} mini />}
-                {item.kind === 'group' && <BasketIcon />}
-                {(item.kind === 'provider' || item.kind === 'more') && <span>{item.label}</span>}
+                {item.fur && <Cat fur={item.fur} size={20} mini />}
+                {item.kind === 'group' && !item.fur && <span aria-hidden="true">?</span>}
+                {item.kind === 'provider' && <span aria-hidden="true">P</span>}
+                {item.kind === 'auto' && <span aria-hidden="true">+</span>}
+                {item.kind === 'more' && <span>{item.label}</span>}
               </button>
             );
           });

@@ -40,8 +40,6 @@ export interface ConfigModel {
   ruleProviders: ConfigProvider[];
 }
 
-export const BUILTIN = ['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'PASS-RULE', 'COMPATIBLE', 'GLOBAL'];
-
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const str = (value: unknown) => typeof value === 'string' ? value.trim() : '';

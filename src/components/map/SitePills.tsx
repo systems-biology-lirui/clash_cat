@@ -52,8 +52,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
 
         const label = route ? route.site.host : isBundle ? `+${item.hidden.length} more` : 'Show less';
         const aria = route
-          ? policy.config ? `${route.site.host}, ${policy.name}${route.configMark ? ' · ' + route.configMark : ''}`
-            : `${route.site.host}, via ${policy.name}, ${policy.node.name}`
+          ? route.configLabel ?? `${route.site.host}, via ${policy.name}, ${policy.node.name}`
           : isBundle
             ? `Show ${item.hidden.length} more websites in ${policy.name}`
             : `Show fewer websites in ${policy.name}`;
@@ -81,6 +80,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
             }}
             aria-pressed={route ? selected : undefined}
             aria-label={aria}
+            title={route?.configLabel}
             onClick={() => {
               if (siteId) handlers.onSiteClick(siteId);
               else handlers.onExpand(isBundle ? item.policy : null);
@@ -97,7 +97,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               <SiteIcon kind={route ? route.site.kind : isBundle ? 'more' : 'less'} color={coat.ink} />
             </span>
             <span className="mc-site__host">{label}</span>
-            {policy.config && route?.configMark && <span className="mc-config-mark">{route.configMark}</span>}
+            {policy.config && route?.configMark && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
             {!policy.config && item.width > 0 && <span className="mc-site__rate">{formatRate(item.kbps)}</span>}
           </button>
         );

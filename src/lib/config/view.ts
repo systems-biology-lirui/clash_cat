@@ -13,6 +13,7 @@ const samples: [string, SiteKind][] = [
   ['taobao.com', 'shop'], ['apple.com', 'shop'], ['arxiv.org', 'paper'],
 ];
 const autoTypes = ['url-test', 'fallback', 'load-balance'];
+const isAutoGroup = (type: string) => autoTypes.includes(type);
 const coats = (Object.keys(FURS) as Fur[]).filter((fur) => fur !== 'white' && fur !== 'lilac');
 export const UNKNOWN = 'No known target';
 const unknownId = 'config-unknown';
@@ -39,16 +40,27 @@ type ConfigIndex = ReturnType<typeof configIndex>;
 export function configuredPick(name: string, index: ConfigIndex) {
   const chain: string[] = [];
   const seen = new Set<string>();
+  let auto = false;
   while (name && !seen.has(name)) {
     seen.add(name);
     chain.push(name);
-    if (index.nodes.has(name) || name === 'DIRECT' || reject(name)) return { chain, leaf: name };
+    if (index.nodes.has(name) || name === 'DIRECT' || reject(name)) return { chain, leaf: name, auto };
     const group = index.groups.get(name);
     if (!group || group.type === 'relay') break;
+    auto ||= isAutoGroup(group.type);
     const useDefault = group.type === 'select' && group.members.includes(group.defaultMember);
     name = (useDefault ? group.defaultMember : group.members[0]) ?? '';
   }
-  return { chain, leaf: null };
+  return { chain, leaf: null, auto };
+}
+
+export function configChainLabel(chain: string[], index: ConfigIndex) {
+  return chain.map((name) => {
+    const group = index.groups.get(name);
+    if (!group) return name;
+    const tag = isAutoGroup(group.type) ? 'auto' : group.type === 'select' ? 'default' : group.type;
+    return tag ? `${name} (${tag})` : name;
+  }).join(' → ');
 }
 
 export function configBlocks(rules: ConfigRule[]) {
@@ -62,15 +74,22 @@ export function configBlocks(rules: ConfigRule[]) {
   return blocks;
 }
 
+const shortTypes = new Map([
+  ['DOMAIN-SUFFIX', 'suffix'], ['DOMAIN-KEYWORD', 'keyword'], ['DOMAIN-REGEX', 'regex'],
+  ['IP-CIDR', 'ip'], ['IP-CIDR6', 'ip'], ['IP-SUFFIX', 'ip'], ['IP-ASN', 'ip'],
+  ['PROCESS-NAME', 'process'], ['PROCESS-PATH', 'process'],
+]);
+
 function gateLabel(rules: ConfigRule[]) {
   const counts = new Map<string, number>();
   for (const { type } of rules) counts.set(type, (counts.get(type) ?? 0) + 1);
   const [type, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
   const first = rules.find((rule) => rule.type === type);
   if (type === 'MATCH' || type === 'FINAL') return 'the rest';
-  if (type === 'GEOSITE' && count === 1) return `geosite:${first?.value ?? ''}`;
-  if (count > 1) return `${type.toLowerCase()} ×${count}`;
-  return first?.value || type.toLowerCase();
+  if (count === 1 && (type === 'GEOSITE' || type === 'GEOIP')) return `${type.toLowerCase()}:${first?.value ?? ''}`;
+  if (count === 1 && type === 'RULE-SET') return first?.value || 'rule-set';
+  const label = shortTypes.get(type) ?? type.toLowerCase();
+  return count > 1 ? `${label} ×${count}` : label;
 }
 
 function mapNode(name: string, index: ConfigIndex): ProxyNode {
@@ -83,15 +102,18 @@ function mapNode(name: string, index: ConfigIndex): ProxyNode {
 function mapRim(name: string, index: ConfigIndex): ConfigRimItem[] {
   const group = index.groups.get(name);
   if (!group) return [];
-  const items: ConfigRimItem[] = group.members.map((member) => index.groups.has(member)
-    ? { id: policyId(member), label: member, kind: 'group' }
-    : { id: nodeId(member), label: member, kind: 'node', fur: mapNode(member, index).fur });
+  const items: ConfigRimItem[] = group.members.map((member) => {
+    if (!index.groups.has(member)) return { id: nodeId(member), label: member, kind: 'node', fur: mapNode(member, index).fur };
+    const pick = configuredPick(member, index);
+    const fur = pick.leaf && !reject(pick.leaf) ? mapNode(pick.leaf, index).fur : undefined;
+    return { id: policyId(member), label: member, kind: 'group', fur, auto: pick.auto };
+  });
   const providers = new Set([...group.providers, ...(group.includeProviders ? index.providers : [])]);
   for (const provider of providers) {
     items.push({ id: `provider:${provider}`, label: provider, kind: 'provider' });
   }
   if (group.includeProviders && !providers.size) items.push({ id: 'provider:all', label: 'Providers', kind: 'provider' });
-  if (group.includeProxies) items.push({ id: 'provider:proxies', label: 'Auto proxies', kind: 'provider' });
+  if (group.includeProxies) items.push({ id: 'auto:proxies', label: 'Auto proxies', kind: 'auto' });
   if (items.length <= CONFIG_MAP.maxMembers) return items;
   const shown = CONFIG_MAP.maxMembers - 1;
   return [...items.slice(0, shown), { id: 'more', label: `+${items.length - shown}`, kind: 'more' }];
@@ -130,8 +152,9 @@ export function configView(config: ConfigModel, options: { hosts: string[]; expa
   const layout = configPolicyLayout([...declarations.values()]);
   const policies: PolicyView[] = [...declarations.values()].map(({ id, name, basket, sub }) => {
     const group = basket ? index.groups.get(name) : undefined;
-    const auto = autoTypes.includes(group?.type ?? '');
-    const leaf = sub || global ? null : configuredPick(name, index).leaf;
+    const pick = sub || global ? null : configuredPick(name, index);
+    const auto = pick?.auto ?? false;
+    const leaf = pick?.leaf;
     const node = mapNode(leaf ?? name, index);
     const kind = id === unknownId ? 'hidden' : leaf && reject(leaf) ? 'flap' : leaf ? 'cat' : 'unknown';
     const count = index.targetCounts.get(name) ?? 0;
@@ -163,11 +186,19 @@ export function configView(config: ConfigModel, options: { hosts: string[]; expa
     if (!policy) continue;
     const block = outcome.rule && blockByRule.get(outcome.rule.num);
     const rule = block ? gateRules.get(block) : undefined;
+    const firstRules = outcome.earlier.slice(0, 3).map((rule) =>
+      `rule ${rule.num}${rule.type === 'RULE-SET' ? ' (rule set not loaded)' : ''}`,
+    );
+    if (outcome.earlier.length > firstRules.length) firstRules.push(`${outcome.earlier.length - firstRules.length} more`);
+    const routeLabel = outcome.target
+      ? `${host} ${outcome.result === 'likely' ? 'likely routes' : 'routes'} to ${outcome.target}${outcome.rule ? ` by rule ${outcome.rule.num}` : ''}.`
+      : `${host} has no known route.`;
     const route: SiteRoute = {
       site: { id: host, host, kind, baseKBps: 0 }, index: routes.length,
       match: rule && outcome.rule ? { rule, index: outcome.rule.num - 1 } : null,
       policy: id, node: policy.node, kbps: 0, width: outcome.target ? CONFIG_MAP.band : 0,
       configMark: [outcome.result === 'likely' && '≈', (outcome.earlier.length || !outcome.target) && '?'].filter(Boolean).join(' '),
+      configLabel: firstRules.length ? `${routeLabel} Could be caught earlier by ${firstRules.join(', ')}.` : routeLabel,
     };
     routes.push(route);
     policy.routes.push(route);

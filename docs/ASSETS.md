@@ -26,6 +26,8 @@ same sizes) instead of inventing a parallel look. The rules behind these pieces 
   on 56 px cats.
 - A new coat = one entry in `FURS` **and** one in `COAT_COLORS` (`src/theme.ts`), in the same soft
   palette. White is reserved for DIRECT, lilac for the Rules cat and the logo.
+- Config adds `cream`, `sage`, `rose` and `sky` to keep the sample cats distinct. Each has at least
+  4.5:1 contrast between its ink and soft tones.
 
 ## Colours — `src/theme.ts` and `:root` in `src/styles.css`
 
@@ -89,9 +91,9 @@ Map layers: `mc-map`, `mc-layer`, `mc-band`, `mc-track`, `mc-basket` (+ `__name`
 type) and reuse these components; don't fork them into look-alikes.
 
 Config shares these map layers and `MapOrigin`. The closed `mc-cat-flap` uses the wicker palette.
-The nested basket chip reuses `BasketIcon` and the provider chip reuses the rim button with a dashed
-border. The `mc-config-courier` variation plays one existing `mc-trip` cycle. No extra coats or icons
-are required.
+Its band uses muted wicker ink and a short `2 6` dash to distinguish it from cat colors and DIRECT.
+Nested group chips use a mini cat on a striped wicker circle. A dashed outline marks an automatic
+chain or an unloaded provider. The `mc-config-courier` variation plays one existing `mc-trip` cycle.
 
 Fredoka and Nunito use the Latin variable WOFF2 files from Fontsource (SIL OFL). The standalone
 preview inlines them and includes both license notices. Other scripts and emoji use system fonts.

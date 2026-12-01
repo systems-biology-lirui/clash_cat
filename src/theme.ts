@@ -28,6 +28,10 @@ export const FURS: Record<Fur, FurPalette> = {
   },
   white: { fur: '#FFFFFF', dark: '#E4DDF0', light: '#FFFFFF', eye: '#2A2340', ring: '#E0D8EE' },
   lilac: { fur: '#C9BCEB', dark: '#9C88D8', light: '#F3EEFD', eye: '#2A2340' },
+  cream: { fur: '#F1D8AA', dark: '#C9A66E', light: '#FFF0CD', eye: '#57402D' },
+  sage: { fur: '#A8C8AC', dark: '#769F81', light: '#DDECDD', eye: '#2F483C' },
+  rose: { fur: '#E3A8B9', dark: '#BA758E', light: '#F9D6E2', eye: '#5F3244' },
+  sky: { fur: '#A8C5DE', dark: '#749BBC', light: '#DCECFB', eye: '#304960' },
 };
 
 /**
@@ -42,6 +46,10 @@ export const COAT_COLORS: Record<Fur, { band: string; soft: string; ink: string 
   black: { band: '#5E4E86', soft: '#E9E5F2', ink: '#3A2F57' },
   white: { band: '#B9B2CB', soft: '#F1EFF6', ink: '#4A4560' },
   lilac: { band: '#9C88D8', soft: '#F1ECFB', ink: '#4A2F9E' },
+  cream: { band: '#CAA267', soft: '#F8EBD7', ink: '#694922' },
+  sage: { band: '#76A88A', soft: '#E2F1E7', ink: '#305640' },
+  rose: { band: '#CB8EA4', soft: '#FAE8EF', ink: '#723D51' },
+  sky: { band: '#7CA7CB', soft: '#E4F1FB', ink: '#355573' },
 };
 
 /** Basket colours: wicker stripes, the latency track and the group label pill. */

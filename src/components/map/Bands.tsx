@@ -8,8 +8,13 @@ import type { Highlight } from '../../types';
 
 /** `d` as a CSS property too, so a band morphs smoothly when its path changes. */
 const morph = (d: string): CSSProperties => ({ d: `path('${d}')` });
-/** DIRECT traffic is drawn dashed. */
-const dashFor = (policy: PolicyView) => ((policy.config ? policy.id : policy.node.id) === DIRECT_ID ? '8 6' : undefined);
+const isFlap = (policy: PolicyView) => policy.config?.kind === 'flap';
+const strokeFor = (policy: PolicyView) => isFlap(policy) ? 'var(--mc-wicker-ink)' : COAT_COLORS[policy.node.fur].band;
+const dashFor = (policy: PolicyView) => {
+  if (isFlap(policy)) return '2 6';
+  return (policy.config ? policy.id : policy.node.id) === DIRECT_ID ? '8 6' : undefined;
+};
+const bandClass = (policy?: PolicyView) => policy && isFlap(policy) ? 'mc-band is-reject' : 'mc-band';
 
 interface Props {
   view: RoutingView;
@@ -45,7 +50,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
         className="mc-band"
         d={bypassD}
         style={morph(bypassD)}
-        stroke={bypass ? COAT_COLORS[bypass.node.fur].band : '#B9B2CB'}
+        stroke={bypass ? strokeFor(bypass) : '#B9B2CB'}
         strokeWidth={bypass ? view.totalWidth : 0}
         strokeDasharray={bypass ? dashFor(bypass) : undefined}
         opacity={bypass?.config ? bandOpacity(anyLit, bypass.routes.some((route) => routeIsLit(route, lit))) : bypass ? 0.55 : 0}
@@ -59,8 +64,8 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
           const fan = show ? fanPath(gate.yFan, gate.y) : HIDDEN_PATH;
           const out = show ? gateOutPath(gate.y, gate.yIn) : HIDDEN_PATH;
           const shared = {
-            className: 'mc-band',
-            stroke: node ? COAT_COLORS[node.fur].band : '#B9B2CB',
+            className: bandClass(policy),
+            stroke: policy ? strokeFor(policy) : '#B9B2CB',
             strokeWidth: gate.width,
             strokeDasharray: policy ? dashFor(policy) : undefined,
             opacity: show ? bandOpacity(anyLit, gate.routes.some((route) => routeIsLit(route, lit)) ||
@@ -75,7 +80,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
                 if (!target || !show) return null;
                 const d = gateOutPath(gate.y, target.y, target.config?.catSize);
                 return <path key={id} d={d} style={morph(d)} {...shared}
-                  stroke={COAT_COLORS[target.node.fur].band} strokeDasharray={dashFor(target)} />;
+                  className={bandClass(target)} stroke={strokeFor(target)} strokeDasharray={dashFor(target)} />;
               }) : <path d={out} style={morph(out)} {...shared} />}
             </g>
           );
@@ -92,10 +97,10 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
           return (
             <path
               key={item.key}
-              className="mc-band"
+              className={bandClass(policy)}
               d={d}
               style={morph(d)}
-              stroke={COAT_COLORS[policy.node.fur].band}
+              stroke={strokeFor(policy)}
               strokeWidth={item.width}
               strokeDasharray={dashFor(policy)}
               opacity={dragged ? 0.12 : bandOpacity(anyLit, itemIsLit(item, lit))}

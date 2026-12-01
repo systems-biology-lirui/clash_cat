@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import sample from '../../../fixtures/sample-config.yaml?raw';
+import { COAT_COLORS } from '../../theme';
 import { domainEvaluator, domainName } from './evaluate';
 import { parseConfig } from './parse';
-import { configBlocks, configuredPick, configView, policyId } from './view';
+import { configBlocks, configChainLabel, configuredPick, configView, policyId } from './view';
 
 const config = parseConfig(sample);
 const evaluator = domainEvaluator(config);
@@ -92,6 +93,44 @@ describe('config map view', () => {
     expect(blockByRule.get(21)).toBe('overflow');
     expect(gateSources.at(-1)?.rules[0]?.num).toBe(14);
     expect(view.items.some((item) => item.key === 'site-20.test')).toBe(true);
+  });
+
+  it('marks a select group candidate automatic when a nested group decides it', () => {
+    const { view, index } = configView(config, { hosts: [], expanded: null });
+    const name = '🚀 节点选择';
+    const pick = configuredPick(name, index);
+    expect(pick).toMatchObject({ auto: true, leaf: '🇭🇰 香港 01' });
+    expect(view.policyById[policyId(name)]?.config).toMatchObject({ auto: true, tag: 'auto' });
+    expect(configChainLabel(pick.chain, index)).toBe('🚀 节点选择 (default) → ♻️ 自动选择 (auto) → 🇭🇰 香港 01');
+    expect(view.policyById[policyId('🤖 AI')]?.config?.tag).toBe('default');
+    expect(view.policyById[policyId('📺 流媒体')]?.config?.rim[0]).toMatchObject({ kind: 'group', auto: true, fur: 'ginger' });
+  });
+
+  it('keeps gate labels short and describes uncertainty in words on site pills', () => {
+    const { view } = configView(config, { hosts: [], expanded: null });
+    expect(view.gates.find((gate) => gate.config?.num === '#15')?.config?.label).toBe('and');
+    expect(view.gates.find((gate) => gate.config?.num === '#5–9')?.config?.label).toBe('suffix ×3');
+    expect(view.routeBySite['claude.ai']?.configLabel).toBe('claude.ai routes to 🤖 AI by rule 5. Could be caught earlier by rule 4 (rule set not loaded).');
+  });
+
+  it('assigns distinct colors to the sample cats and keeps new labels above 4.5:1 contrast', () => {
+    const { index } = configView(config, { hosts: [], expanded: null });
+    const cats = [...index.nodes.values()];
+    expect(new Set(cats.map((cat) => cat.fur)).size).toBe(cats.length);
+
+    function luminance(hex: string) {
+      const weights = [0.2126, 0.7152, 0.0722];
+      return weights.reduce((sum, weight, index) => {
+        const srgb = Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+        const light = srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+        return sum + weight * light;
+      }, 0);
+    }
+
+    for (const fur of ['cream', 'sage', 'rose', 'sky'] as const) {
+      const { ink, soft } = COAT_COLORS[fur];
+      expect((luminance(soft) + 0.05) / (luminance(ink) + 0.05), fur).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each(['direct', 'global'])('bypasses rules in %s mode', (mode) => {

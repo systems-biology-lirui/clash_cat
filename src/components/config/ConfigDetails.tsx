@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { configuredPick, nodeId, policyId, type configView } from '../../lib/config/view';
+import { configChainLabel, configuredPick, nodeId, policyId, type configView } from '../../lib/config/view';
 import type { ConfigModel } from '../../lib/config/parse';
 import type { Highlight } from '../../types';
 import { Cat } from '../Cat';
@@ -39,7 +39,7 @@ export function ConfigDetails({ config, data, selected, onSelect }: Props) {
         <strong className="mc-display mc-details__name">{selected.id}</strong>
         <span>{site.target ?? 'No known target'}{site.result === 'likely' ? ' · Likely' : ''}</span>
         {site.rule && <code>#{site.rule.num} {site.rule.type}{site.rule.value && `,${site.rule.value}`}</code>}
-        {pick && pick.chain.length > 1 && <span className="mc-small mc-muted">Configured chain · {pick.chain.join(' → ')}</span>}
+        {pick && pick.chain.length > 1 && <span className="mc-small mc-muted">Configured chain · {configChainLabel(pick.chain, data.index)}</span>}
         {site.target === 'GLOBAL' && config.mode === 'global' && <span className="mc-small mc-muted">Runtime pick unknown</span>}
         {site.earlier.length > 0 && (
           <div>
@@ -66,7 +66,7 @@ export function ConfigDetails({ config, data, selected, onSelect }: Props) {
       <div className="mc-stack">
         <strong className="mc-display mc-details__name">{group.name}</strong>
         <span className="mc-small mc-muted">{group.type} · {data.index.targetCounts.get(group.name) ?? 0} rules</span>
-        <span className="mc-small mc-muted">{pick.leaf ? `Configured chain · ${pick.chain.join(' → ')}` : 'Configured pick unknown'}</span>
+        <span className="mc-small mc-muted">{pick.leaf ? `Configured chain · ${configChainLabel(pick.chain, data.index)}` : 'Configured pick unknown'}</span>
         {group.members.map((member) => (
           <button key={member} type="button" className="mc-member" onClick={() => inspect(member)}>
             {groups.has(member) ? <BasketIcon /> : <Cat fur={member === 'DIRECT' ? 'white' : nodes.get(member)?.fur ?? 'grey'} size={24} mini />}

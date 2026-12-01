@@ -1,0 +1,147 @@
+# Sample Clash / mihomo config for development and tests.
+# EVERYTHING HERE IS FAKE: servers use example.com, passwords and tokens are placeholders.
+# It mirrors the shape of a typical subscription config (emoji + CJK names, nested groups,
+# a proxy provider, rule providers, logical rules). Never replace it with a real config:
+# this repository is public.
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+secret: "FAKE-SECRET-DO-NOT-SHOW"
+
+proxies:
+  - name: "🇭🇰 香港 01"
+    type: ss
+    server: hk1.example.com
+    port: 443
+    cipher: aes-128-gcm
+    password: "FAKE-PASSWORD-HK1"
+  - name: "🇭🇰 香港 02"
+    type: vmess
+    server: hk2.example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-00000000a001
+    alterId: 0
+    cipher: auto
+    tls: true
+  - name: "🇯🇵 日本 01"
+    type: trojan
+    server: jp1.example.com
+    port: 443
+    password: "FAKE-PASSWORD-JP1"
+    sni: jp1.example.com
+  - name: "🇸🇬 新加坡 01"
+    type: hysteria2
+    server: sg1.example.com
+    port: 8443
+    password: "FAKE-PASSWORD-SG1"
+  - name: "🇺🇸 美国 01"
+    type: vless
+    server: us1.example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-00000000a002
+    network: tcp
+    tls: true
+    reality-opts:
+      public-key: "FAKE-REALITY-KEY"
+      short-id: "0000"
+  - name: "Tokyo Backup"
+    type: ss
+    server: 192.0.2.10
+    port: 8388
+    cipher: chacha20-ietf-poly1305
+    password: "FAKE-PASSWORD-BACKUP"
+
+proxy-providers:
+  airport:
+    type: http
+    url: "https://sub.example.com/link?token=FAKE-SUBSCRIPTION-TOKEN"
+    path: ./providers/airport.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+
+proxy-groups:
+  - name: "🚀 节点选择"
+    type: select
+    proxies: ["♻️ 自动选择", "🇭🇰 香港节点", "🇯🇵 日本节点", "🇺🇸 美国节点", DIRECT]
+  - name: "♻️ 自动选择"
+    type: url-test
+    proxies: ["🇭🇰 香港 01", "🇭🇰 香港 02", "🇯🇵 日本 01", "🇸🇬 新加坡 01", "🇺🇸 美国 01"]
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+  - name: "🤖 AI"
+    type: select
+    proxies: ["🇺🇸 美国 01", "🇯🇵 日本 01", "🇸🇬 新加坡 01", "🚀 节点选择"]
+  - name: "📺 流媒体"
+    type: select
+    proxies: ["🇭🇰 香港节点", "🇸🇬 新加坡 01", "🇺🇸 美国 01"]
+  - name: "🇭🇰 香港节点"
+    type: url-test
+    proxies: ["🇭🇰 香港 01", "🇭🇰 香港 02"]
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+  - name: "🇯🇵 日本节点"
+    type: fallback
+    proxies: ["🇯🇵 日本 01", "Tokyo Backup"]
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+  - name: "🇺🇸 美国节点"
+    type: select
+    use: [airport]
+    filter: "(?i)美国|US"
+  - name: "🎯 全球直连"
+    type: select
+    proxies: [DIRECT, "🚀 节点选择"]
+  - name: "🛑 广告拦截"
+    type: select
+    proxies: [REJECT, DIRECT]
+  - name: "🐟 漏网之鱼"
+    type: select
+    proxies: ["🚀 节点选择", DIRECT]
+
+rule-providers:
+  reject:
+    type: http
+    behavior: domain
+    url: "https://rules.example.com/reject.txt?token=FAKE-RULES-TOKEN"
+    path: ./ruleset/reject.yaml
+    interval: 86400
+  openai:
+    type: http
+    behavior: classical
+    url: "https://rules.example.com/openai.yaml"
+    path: ./ruleset/openai.yaml
+    interval: 86400
+  cncidr:
+    type: http
+    behavior: ipcidr
+    url: "https://rules.example.com/cncidr.txt"
+    path: ./ruleset/cncidr.yaml
+    interval: 86400
+
+rules:
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - RULE-SET,reject,🛑 广告拦截
+  - DOMAIN-SUFFIX,claude.ai,🤖 AI
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI
+  - DOMAIN-KEYWORD,openai,🤖 AI
+  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI
+  - RULE-SET,openai,🤖 AI
+  - GEOSITE,youtube,📺 流媒体
+  - GEOSITE,netflix,📺 流媒体
+  - DOMAIN-SUFFIX,github.com,🚀 节点选择
+  - DOMAIN-SUFFIX,githubusercontent.com,🚀 节点选择
+  - DOMAIN-KEYWORD,google,🚀 节点选择
+  - AND,((DST-PORT,443),(NETWORK,UDP)),🛑 广告拦截
+  - GEOSITE,cn,🎯 全球直连
+  - DOMAIN-SUFFIX,cn,🎯 全球直连
+  - GEOIP,CN,🎯 全球直连
+  - RULE-SET,cncidr,🎯 全球直连,no-resolve
+  - MATCH,🐟 漏网之鱼

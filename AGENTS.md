@@ -13,6 +13,11 @@ It is **Meow-first**: the map is the interface, and every gesture on it means ex
 change. **Read [docs/DESIGN.md](docs/DESIGN.md) before changing anything. §0–§1 are the concept,
 the rest is the spec.** [docs/ROADMAP.md](docs/ROADMAP.md) has the architecture and next steps.
 
+- **[docs/ASSETS.md](docs/ASSETS.md) is the asset catalog:** cats, colours, icons, CSS building
+  blocks and map components. Reuse them; don't recreate them.
+- **Task briefs live in [docs/tasks/](docs/tasks/).** If a PR comment points you to a brief,
+  follow it, and ask in the PR when something is unclear instead of guessing a new design.
+
 ## Commands
 
 ```bash
@@ -46,6 +51,9 @@ src/theme.ts              cat coats (FURS), identity colours (COAT_COLORS), rule
 src/styles.css            all CSS, `mc-` prefix, design tokens in :root
 scripts/build-preview.mjs inlines dist/ into preview/index.html
 preview/index.html        generated single-file preview (commit it, never edit by hand)
+fixtures/                 fake sample data for tests (sample-config.yaml); never real configs
+docs/ASSETS.md            asset catalog (what to reuse)
+docs/tasks/               task briefs
 design/Main.dc.html       Claude Design artboard of v0.5 (reference, not built)
 concept/                  earlier 3D concept page (reference, not built)
 ```
@@ -63,6 +71,8 @@ Components never decide routing themselves.
    `DOMAIN-SUFFIX,<host>` rules inserted at the very top.
 3. **UI copy is English only and minimal.** No CJK text or CJK web fonts in the UI
    (`src/App.test.tsx` checks this). Short labels, no helper paragraphs. Fonts: Fredoka + Nunito.
+   User data is different: node and group names from a config often contain CJK or emoji. Show
+   them as they are (system font fallback); don't translate or strip them.
 4. **Keep the visual encodings** (DESIGN.md §4):
    - band width = traffic, **linear**, so stacked bands add up (in = out at every cat)
    - courier kitten size = traffic (square root); kitten speed = latency of the cat
@@ -80,7 +90,10 @@ Components never decide routing themselves.
    property). Keep the trip/rest rhythm and the motion budget; don't add animation, chart or UI
    libraries without a clear reason.
 9. **Cats are CSS shapes** in `components/Cat.tsx`. Add new coats to `FURS` and `COAT_COLORS`.
-10. **Never commit secrets** (mihomo `secret`, subscription URLs). Don't commit `node_modules/` or `dist/`.
+10. **Privacy: this repository is public.** Never commit secrets (mihomo `secret`, subscription
+    URLs) or a real config; use `fixtures/` with fake data. A user's config is read in the
+    browser only: keep just the fields that are drawn, never send it anywhere, never store the
+    raw text. Don't commit `node_modules/` or `dist/`.
 11. **Design changes:** v0.5 is the reference. v0.6 (number-only gates, white group cards) was
     tried and not adopted (DESIGN.md §10). Propose look changes as small variations of v0.5.
 

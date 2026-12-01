@@ -6,4 +6,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
+  build: {
+    assetsInlineLimit: (path) => path.endsWith('.woff2') ? true : undefined,
+  },
 });

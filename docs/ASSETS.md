@@ -41,6 +41,7 @@ same sizes) instead of inventing a parallel look. The rules behind these pieces 
 | `--mc-line`, `--mc-line-strong`, `--mc-line-accent` | borders |
 | `--mc-surface`, `--mc-surface-2` | tiles, rows, baskets |
 | `--mc-wicker-light`, `--mc-wicker-dark`, `--mc-wicker-ink` | basket stripes |
+| `--mc-danger` | inline Config file and domain errors |
 
 No new hex colours in components. If you need one, add a token or a theme entry first.
 DIRECT is always the white coat with dashed bands (`stroke-dasharray: 8 6`).
@@ -86,6 +87,14 @@ Map layers: `mc-map`, `mc-layer`, `mc-band`, `mc-track`, `mc-basket` (+ `__name`
 `MapLegend` + `DragPreview`. They draw a `RoutingView` from `deriveRouting()`
 (`src/lib/derive.ts`). For a new data source, produce the same shapes (or a small sibling view
 type) and reuse these components; don't fork them into look-alikes.
+
+Config shares these map layers and `MapOrigin`. The closed `mc-cat-flap` uses the wicker palette.
+The nested basket chip reuses `BasketIcon` and the provider chip reuses the rim button with a dashed
+border. The `mc-config-courier` variation plays one existing `mc-trip` cycle. No extra coats or icons
+are required.
+
+Fredoka and Nunito use the Latin variable WOFF2 files from Fontsource (SIL OFL). The standalone
+preview inlines them and includes both license notices. Other scripts and emoji use system fonts.
 
 ## Motion — `src/styles.css`
 

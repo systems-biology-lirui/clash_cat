@@ -13,10 +13,10 @@ export interface PillHandlers {
   onExpand: (policy: PolicyId | null) => void;
   onHover: (spot: Highlight) => void;
   onUnhover: (spot: Highlight) => void;
-  onPointerDown: (siteId: string, e: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) => void;
-  onPointerCancel: () => void;
+  onPointerDown?: (siteId: string, e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerMove?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerUp?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerCancel?: () => void;
 }
 
 interface Props {
@@ -52,7 +52,8 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
 
         const label = route ? route.site.host : isBundle ? `+${item.hidden.length} more` : 'Show less';
         const aria = route
-          ? `${route.site.host}, via ${policy.name}, ${policy.node.name}`
+          ? policy.config ? `${route.site.host}, ${policy.name}${route.configMark ? ' · ' + route.configMark : ''}`
+            : `${route.site.host}, via ${policy.name}, ${policy.node.name}`
           : isBundle
             ? `Show ${item.hidden.length} more websites in ${policy.name}`
             : `Show fewer websites in ${policy.name}`;
@@ -84,7 +85,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               if (siteId) handlers.onSiteClick(siteId);
               else handlers.onExpand(isBundle ? item.policy : null);
             }}
-            onPointerDown={siteId ? (e) => handlers.onPointerDown(siteId, e) : undefined}
+            onPointerDown={siteId && handlers.onPointerDown ? (e) => handlers.onPointerDown?.(siteId, e) : undefined}
             onPointerMove={siteId ? handlers.onPointerMove : undefined}
             onPointerUp={siteId ? handlers.onPointerUp : undefined}
             onPointerCancel={siteId ? handlers.onPointerCancel : undefined}
@@ -96,7 +97,8 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               <SiteIcon kind={route ? route.site.kind : isBundle ? 'more' : 'less'} color={coat.ink} />
             </span>
             <span className="mc-site__host">{label}</span>
-            {item.width > 0 && <span className="mc-site__rate">{formatRate(item.kbps)}</span>}
+            {policy.config && route?.configMark && <span className="mc-config-mark">{route.configMark}</span>}
+            {!policy.config && item.width > 0 && <span className="mc-site__rate">{formatRate(item.kbps)}</span>}
           </button>
         );
       })}

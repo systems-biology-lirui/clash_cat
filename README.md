@@ -12,19 +12,17 @@ and which cat, and change it by dragging.
 ## Preview without installing anything
 
 Open **[`preview/index.html`](preview/index.html)** in a browser: download the repo (or just that
-file) and double-click it. It is the whole app in one file (CSS and JS inlined), so it works from
-`file://` with no server. Offline it falls back to system fonts.
+file) and double-click it. The app, styles, script and Latin fonts are inlined, so it works from
+`file://` with no server or external requests.
 
 After changing the code, rebuild it with `npm run preview:html` and commit the new file.
 
 ## Inspect a local Clash config
 
-Choose **Open config** and select a Clash or mihomo `.yaml` / `.yml` file. The routing map
-shows all policy groups, rule counts by target and member previews. Click a count to filter
-the ordered rules below the map, or click a member to inspect it. The app reads the
-file in the browser and displays configuration only. It keeps the preview in memory and
-never changes the original file, contacts the core, or downloads providers. **Back to demo**
-closes the config preview.
+Open **Config** and choose a Clash or mihomo `.yaml` / `.yml` file or select **Try sample**.
+The map shows ordered rule blocks, configured destinations and sample domains. Use **Test domain**
+to see a host's predicted path and any earlier rules that might change it. The app reads the file
+in memory. **Close** clears the preview.
 
 ## What the map shows
 

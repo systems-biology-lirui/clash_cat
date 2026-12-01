@@ -2,6 +2,7 @@ import { DIRECT_ID } from '../data/demo';
 import type { Mode, PolicyId, ProxyGroup, ProxyNode, Rule, Site } from '../types';
 import { bandWidth, courierCycle, ENCODING, kittenSize, simulateTraffic } from './encodings';
 import { bypassTrip, gateCenters, gateMetrics, gateTrip, MAP, policyLayout, type PolicyLayout } from './geometry';
+import { layoutPills } from './pills';
 import { nodeForPolicy, policyIds, policyName } from './policies';
 import { matchRule, orderedRules, resolvePolicy, type RuleMatch } from './rules';
 
@@ -18,6 +19,14 @@ export interface SiteRoute {
   kbps: number;
   /** Width of its yarn band in px. */
   width: number;
+  configMark?: string;
+}
+
+export interface ConfigRimItem {
+  id: string;
+  label: string;
+  kind: 'node' | 'group' | 'provider' | 'more';
+  fur?: ProxyNode['fur'];
 }
 
 /** A basket (group) or the DIRECT lane, with the websites it carries. */
@@ -33,6 +42,16 @@ export interface PolicyView {
   kbps: number;
   /** Websites, busiest first (by base traffic, so the order is stable). */
   routes: SiteRoute[];
+  config?: {
+    kind: 'cat' | 'flap' | 'unknown' | 'hidden';
+    tag: string;
+    label: string;
+    count: number | null;
+    auto: boolean;
+    height: number;
+    catSize: number;
+    rim: ConfigRimItem[];
+  };
 }
 
 /** One cat and everything it carries, across all groups that use it. */
@@ -56,6 +75,13 @@ export interface GateView {
   yFan: number;
   /** Where its band reaches its policy cat (stacked per policy). */
   yIn: number;
+  config?: {
+    num: string;
+    label: string;
+    title: string;
+    type: string;
+    targets: PolicyId[];
+  };
 }
 
 /** A courier kitten's trip. Two kittens ride each trip, half a cycle apart. */
@@ -179,88 +205,7 @@ export function deriveRouting(input: DeriveInput): RoutingView {
   });
   for (const policy of policies) policy.routes.sort(byBaseTraffic);
 
-  // 2. Pills: per policy, the busiest websites, then "+N more" (or "Show less" when open).
-  const max = MAP.maxVisibleSites;
-  const items: PillItem[] = [];
-  /** Where each pill would like to sit (same index as `items`). */
-  const wants: number[] = [];
-  for (const policy of policies) {
-    const list = policy.routes;
-    const group: PillItem[] = [];
-    const siteItem = (route: SiteRoute): PillItem => ({
-      key: route.site.id,
-      kind: 'site',
-      policy: policy.id,
-      y: 0,
-      yOut: policy.y,
-      width: route.width,
-      kbps: route.kbps,
-      route,
-      hidden: [],
-      courier: null,
-    });
-    if (list.length > max && expanded !== policy.id) {
-      list.slice(0, max).forEach((route) => group.push(siteItem(route)));
-      const rest = list.slice(max);
-      group.push({
-        key: `bundle-${policy.id}`,
-        kind: 'bundle',
-        policy: policy.id,
-        y: 0,
-        yOut: policy.y,
-        width: sum(rest),
-        kbps: rest.reduce((acc, route) => acc + route.kbps, 0),
-        route: null,
-        hidden: rest,
-        courier: null,
-      });
-    } else {
-      list.forEach((route) => group.push(siteItem(route)));
-      if (list.length > max) {
-        group.push({
-          key: `less-${policy.id}`,
-          kind: 'less',
-          policy: policy.id,
-          y: 0,
-          yOut: policy.y,
-          width: 0,
-          kbps: 0,
-          route: null,
-          hidden: [],
-          courier: null,
-        });
-      }
-    }
-    // Centre each policy's pills on its cat …
-    group.forEach((item, k) => {
-      items.push(item);
-      wants.push(policy.y + (k - (group.length - 1) / 2) * MAP.siteSpacing);
-    });
-  }
-
-  // … then push them apart so they never overlap (top to bottom) …
-  const gapBefore = (i: number) =>
-    items[i]?.policy === items[i - 1]?.policy ? MAP.siteSpacing : MAP.siteSpacing + MAP.siteGroupGap;
-  items.forEach((item, i) => {
-    const want = wants[i] ?? item.y;
-    const prev = items[i - 1];
-    item.y = prev ? Math.max(want, prev.y + gapBefore(i)) : Math.max(MAP.siteTop, want);
-  });
-  // … and keep them on the map: grow it when a bundle is open, otherwise squeeze up from the bottom.
-  let mapHeight = layout.baseHeight;
-  const last = items[items.length - 1];
-  if (last && last.y > MAP.siteBottom) {
-    if (expanded) {
-      mapHeight = Math.max(mapHeight, Math.round(last.y + 30));
-    } else {
-      last.y = MAP.siteBottom;
-      for (let i = items.length - 2; i >= 0; i--) {
-        const item = items[i] as PillItem;
-        item.y = Math.min(item.y, (items[i + 1] as PillItem).y - gapBefore(i + 1));
-      }
-    }
-  }
-  for (const item of items) item.y = Math.round(item.y);
+  const { items, mapHeight } = layoutPills(policies, { expanded, baseHeight: layout.baseHeight });
 
   // 3. Rule gates, and how wide the band through each one is.
   const centers = gateCenters(rules.length, mapHeight);

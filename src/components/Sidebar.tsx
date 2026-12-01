@@ -6,6 +6,7 @@ import { Paw } from './icons';
 
 const NAV: Array<{ id: NavId; label: string; color: string }> = [
   { id: 'routing', label: 'Routing', color: ACCENTS.lilac.main },
+  { id: 'config', label: 'Config', color: ACCENTS.violet.main },
   { id: 'proxies', label: 'Proxies', color: ACCENTS.green.main },
   { id: 'rules', label: 'Rules', color: ACCENTS.orange.main },
   { id: 'logs', label: 'Logs', color: ACCENTS.pink.main },
@@ -14,12 +15,11 @@ const NAV: Array<{ id: NavId; label: string; color: string }> = [
 
 interface Props {
   nav: NavId;
-  showProfile: boolean;
   onNav: (nav: NavId) => void;
 }
 
-/** Only "Routing" has a page so far; the other items are placeholders. */
-export function Sidebar({ nav, showProfile, onNav }: Props) {
+/** Routing and Config have pages; the other items are placeholders. */
+export function Sidebar({ nav, onNav }: Props) {
   return (
     <nav aria-label="Main" className="mc-sidebar">
       <div className="mc-brand">
@@ -45,7 +45,7 @@ export function Sidebar({ nav, showProfile, onNav }: Props) {
         ))}
       </div>
 
-      {showProfile && (
+      {nav !== 'config' && (
         <div className="mc-profile">
           <span className="mc-eyebrow">Profile</span>
           <span className="mc-profile__name">[YOUR PROFILE NAME]</span>

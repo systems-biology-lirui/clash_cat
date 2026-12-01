@@ -71,17 +71,16 @@ export const MAP = {
 } as const;
 
 export const CONFIG_MAP = {
-  rowHeight: 72,
-  previewMembers: 3,
-  fanWidth: 100,
+  compactHeight: 120,
+  compactStep: 136,
+  compactCat: 36,
+  compactTag: 22,
+  inlineLane: 98,
+  maxGates: 14,
+  maxMembers: 6,
+  band: 3,
+  gate: { height: 44, gap: 4 },
 } as const;
-
-/** An imported-rule connection from the Rules cat to a target row. */
-export function configFanPath(height: number, row: number): string {
-  const cy = height / 2;
-  const y = (row + 0.5) * CONFIG_MAP.rowHeight;
-  return `M${CONFIG_MAP.fanWidth / 2} ${cy} C76 ${cy}, 74 ${y}, ${CONFIG_MAP.fanWidth} ${y}`;
-}
 
 /** Left edge of a policy cat: where its incoming bands end. */
 export const CAT_IN_X = MAP.catX - MAP.catSize / 2;
@@ -101,6 +100,21 @@ export interface PolicyLayout {
   anchor: Record<PolicyId, number>;
   /** Map height when no bundle is open. */
   baseHeight: number;
+}
+
+export function configPolicyLayout(policies: Array<{ id: PolicyId; basket: boolean }>) {
+  const compact = policies.filter((policy) => policy.basket).length > 5;
+  const basketHeight = compact ? CONFIG_MAP.compactHeight : MAP.basketHeight;
+  const basketStep = compact ? CONFIG_MAP.compactStep : MAP.basketStep;
+  const basketTop: Record<PolicyId, number> = {};
+  const anchor: Record<PolicyId, number> = {};
+  let top = MAP.basketFirstTop;
+  for (const policy of policies) {
+    if (policy.basket) basketTop[policy.id] = top;
+    anchor[policy.id] = top + (policy.basket ? basketHeight - (compact ? 44 : 62) : CONFIG_MAP.inlineLane / 2);
+    top += policy.basket ? basketStep : CONFIG_MAP.inlineLane;
+  }
+  return { basketTop, anchor, baseHeight: Math.max(MAP.minHeight, top + 28), basketHeight };
 }
 
 /** Baskets stack from the top; the DIRECT cat sits below the last basket. */
@@ -126,8 +140,7 @@ export function gateMetrics(count: number): { height: number; gap: number } {
 }
 
 /** Centre y of each rule gate: a column centred on the Rules cat, kept inside the map. */
-export function gateCenters(count: number, mapHeight: number): number[] {
-  const { height, gap } = gateMetrics(count);
+export function gateCenters(count: number, mapHeight: number, { height, gap } = gateMetrics(count)): number[] {
   const total = count * height + Math.max(0, count - 1) * gap;
   const top = Math.max(8, Math.min(mapHeight - 8 - total, Math.round(MAP.centerY - total / 2)));
   return Array.from({ length: count }, (_, i) => top + i * (height + gap) + height / 2);
@@ -152,15 +165,15 @@ export function fanPath(yFan: number, gateY: number): string {
 }
 
 /** Right edge of a gate -> policy cat (at stack position `yIn`). */
-export function gateOutPath(gateY: number, yIn: number): string {
+export function gateOutPath(gateY: number, yIn: number, catSize: number = MAP.catSize): string {
   const c = MAP.ctrl.gate;
-  return `M${MAP.gateRight} ${gateY} C ${c} ${gateY}, ${c} ${r1(yIn)}, ${CAT_IN_X} ${r1(yIn)}`;
+  return `M${MAP.gateRight} ${gateY} C ${c} ${gateY}, ${c} ${r1(yIn)}, ${MAP.catX - catSize / 2} ${r1(yIn)}`;
 }
 
 /** Policy cat (at stack position `yOut`) -> left edge of a pill. */
-export function sitePath(yOut: number, pillY: number): string {
+export function sitePath(yOut: number, pillY: number, catSize: number = MAP.catSize): string {
   const c = MAP.ctrl.site;
-  return `M${CAT_OUT_X} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`;
+  return `M${MAP.catX + catSize / 2} ${r1(yOut)} C ${c} ${r1(yOut)}, ${c} ${pillY}, ${MAP.siteLeft} ${pillY}`;
 }
 
 /** Global / Direct mode: Rules cat -> the one policy cat that takes everything. */

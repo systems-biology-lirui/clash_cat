@@ -4,8 +4,7 @@ import { hitPolicy, MAP } from '../lib/geometry';
 import { activeHighlight } from '../lib/highlight';
 import type { Action, AppState } from '../state/reducer';
 import type { Highlight, Point } from '../types';
-import { Cat } from './Cat';
-import { LaptopCat } from './icons';
+import { MapOrigin } from './map/MapOrigin';
 import { MapBands } from './map/Bands';
 import { Baskets, MemberHeads } from './map/Baskets';
 import { Couriers } from './map/Couriers';
@@ -167,20 +166,7 @@ export function RoutingMap({ view, state, dispatch }: Props) {
           <MapBands view={view} lit={lit} isRule={isRule} draggedSiteId={draggedSiteId} />
           <Couriers view={view} lit={lit} draggedSiteId={draggedSiteId} />
 
-          <div className="mc-laptop" style={{ left: MAP.laptopLeft, top: MAP.centerY - MAP.laptopHeight / 2 }} aria-hidden="true">
-            <LaptopCat />
-          </div>
-          <span className="mc-display mc-map-label" style={{ left: 0, top: MAP.centerY + 32, width: 88 }}>
-            You
-          </span>
-
-          <div className="mc-rulecat" style={{ left: MAP.ruleCatLeft, top: MAP.centerY - 46 }} aria-hidden="true">
-            <Cat fur="lilac" size={MAP.ruleCatSize} whiskers blush glasses blink className="mc-breathe" />
-            <span className="mc-rulecat__yarn" />
-          </div>
-          <span className="mc-display mc-map-label" style={{ left: MAP.ruleCatLeft - 20, top: MAP.centerY + 42, width: 120 }}>
-            Rules
-          </span>
+          <MapOrigin />
 
           <RuleGates view={view} lit={lit} isRule={isRule} onHover={onHover} onUnhover={onUnhover} />
           <PolicyCats

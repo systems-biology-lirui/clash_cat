@@ -11,7 +11,7 @@ describe('App', () => {
     expect(html).toContain('Live routing');
     expect(html).toContain('Rules');
     expect(html).toContain('Traffic by cat');
-    expect(html).toContain('Open config');
+    expect(html).toContain('Config');
     for (const node of NODES) expect(html).toContain(node.name);
     for (const group of GROUPS) expect(html).toContain(group.name);
 

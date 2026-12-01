@@ -60,7 +60,9 @@ on the map?", then add the panel version for precision and keyboard use.
 | Website (host) | a **pill** | icon by kind; plug dot in Rule mode | click: details · drag: reroute |
 | Many websites | a **"+N more" bundle** | dashed pill | click: open / "Show less" |
 | Mode | how the Rules cat works | Rule: reads gates · Global: everything to the Proxy basket · Direct: everything to the white cat | Rule / Global / Direct |
-| REJECT *(not yet)* | a closed **cat flap** | — | drop a website on it |
+| REJECT / REJECT-DROP | a closed **cat flap** | end of a rejected sample path in Config | click for details |
+| Nested group | a small **basket chip** | on the parent basket rim in Config | click for group details |
+| Provider reference | a dashed **provider chip** | on the basket rim in Config | click for the group's provider names |
 
 ### Cat states
 
@@ -72,6 +74,8 @@ on the map?", then add the panel version for precision and keyboard use.
 | Testing | ears twitch, "…" bubble | latency test running | todo |
 | Lost | grey, "?" bubble, its kittens stop | timeout / unreachable | todo |
 | New | small sparkle for a while | added by a subscription update | todo |
+| Default | normal tag marked `default` | configured default in Config | done |
+| Automatic candidate | tag marked `auto`, dashed ring | first configured member of an automatic group in Config | done |
 
 ## 2. Page layout
 
@@ -183,8 +187,9 @@ band paths morph over 0.45 s (CSS `d` transition).
 | Click "+N more" / "Show less" | open / close a policy's bundle | done |
 | Rule / Global / Direct | proxy mode | done |
 | Test a domain | which gate catches it → group → cat | done |
-| **Open config** | inspect a local Clash YAML file in a read-only map | done |
-| Click a rule count or basket on the config map | inspect that target's rules | done |
+| **Config → Choose file / Try sample** | inspect a Clash YAML file in a read-only map | done |
+| Click a rule block or basket in Config | inspect the block's rules or the group's members | done |
+| Test or click a domain in Config | show the offline route and play one courier trip | done |
 | Click a configured member or dialer reference | inspect the referenced node or group | done |
 | Drag a gate up or down | reorder rules | todo |
 | Long-press a cat | test that cat's latency | todo |
@@ -204,14 +209,18 @@ band paths morph over 0.45 s (CSS `d` transition).
    removes its custom rule).
 5. If the website lands in a closed bundle, the bundle opens so you can see it.
 
-### Config preview
+### Config view
 
-Open a local YAML file to see all policy baskets and the configured rule targets together.
-Each gate counts rules pointing at one target. Equal-width lines represent configuration
-references, with a dashed line for DIRECT. Group rows also show member icons and provider
-references. Clicking a gate or basket filters the ordered Rules list below the map. Search
-keeps the original rule numbers. Member and dialer links open the referenced policy's details.
-Live selections, latency and traffic require a core connection and are absent here.
+Config opens a local YAML file in memory or loads the bundled synthetic sample. The map groups
+consecutive rules with the same target, keeps first-match order and shows a count on each target
+basket. Uniform bands carry sample and tested domains. A dashed band means DIRECT, `≈` means a
+likely match from a small GEOSITE sample, and `?` points to earlier rules that could change the
+result. Details names those rules. A test assumes a TCP request on port 443.
+
+Basket rims show members in file order. The front cat is a configured default or an automatic
+group's first candidate. The global pick, provider contents, current connections, live selections
+and latency are unknown offline. A domain click plays one courier trip and reduced motion hides
+it. The Rules panel preserves the original numbers across search and pagination.
 
 ### Modes
 
@@ -337,7 +346,6 @@ DIRECT, one `NodeLoad` per cat, the gates, the pill items (with bundles) and eve
 - **Open question:** the basket idea (group = basket) is agreed, but its exact look should blend
   better with the rest of the style. Explore new looks as variations of v0.5, one change at a time.
 
-Known limits: traffic and latency are simulated in the demo and absent in the file preview;
-only the Routing page exists;
-the map has a fixed width and scrolls on narrow screens; custom rules are not saved between
-visits yet.
+Known limits: the Routing page uses simulated traffic and latency. Config estimates domain routes
+from file data. Both maps keep a fixed width and scroll on narrow screens. Demo custom rules reset
+between visits.

@@ -5,6 +5,7 @@ import { COAT_COLORS } from '../../theme';
 import type { Focus, Highlight, PolicyId } from '../../types';
 import { Cat } from '../Cat';
 import { cx } from '../cx';
+import { BasketIcon } from '../icons';
 
 interface BasketProps {
   view: RoutingView;
@@ -36,14 +37,21 @@ export function Baskets({ view, lit, focus, dropTarget, onToggle, onHover, onUnh
               focused && 'is-focused',
               dropTarget === policy.id && 'is-over',
             )}
-            style={{ top: policy.basketTop }}
-            aria-label={`${policy.name} group, ${count} ${count === 1 ? 'website' : 'websites'}`}
+            style={{ top: policy.basketTop, height: policy.config?.height }}
+            aria-label={policy.config?.label ?? `${policy.name} group, ${count} ${count === 1 ? 'website' : 'websites'}`}
             aria-pressed={focused}
             onClick={() => onToggle(policy.id)}
             onMouseEnter={() => onHover(spot)}
             onMouseLeave={() => onUnhover(spot)}
           >
-            <span className="mc-display mc-basket__name">{policy.name}</span>
+            <span className="mc-display mc-basket__name" title={policy.config?.label}>
+              {policy.config && policy.config.count !== null ? (
+                <>
+                  <span className="mc-config-basket-name">{policy.name}</span>
+                  <span className="mc-config-basket-count">{policy.config.count} {policy.config.count === 1 ? 'rule' : 'rules'}</span>
+                </>
+              ) : policy.name}
+            </span>
             <span className="mc-basket__wicker" aria-hidden="true" />
           </button>
         );
@@ -54,7 +62,8 @@ export function Baskets({ view, lit, focus, dropTarget, onToggle, onHover, onUnh
 
 interface HeadProps {
   view: RoutingView;
-  onSelect: (groupId: string, nodeId: string) => void;
+  onSelect?: (groupId: string, nodeId: string) => void;
+  onInspect?: (spot: Highlight) => void;
 }
 
 /**
@@ -62,13 +71,38 @@ interface HeadProps {
  * latency (log scale, left = faster). The awake one is the selected member;
  * clicking a sleeping head wakes it (selects it for the group).
  */
-export function MemberHeads({ view, onSelect }: HeadProps) {
+export function MemberHeads({ view, onSelect, onInspect }: HeadProps) {
   const half = MAP.headSize / 2;
   return (
     <>
       {view.policies.flatMap((policy) => {
         const group = policy.group;
         if (!group || policy.basketTop === null) return [];
+        if (policy.config) {
+          const { rim, height } = policy.config;
+          const y = policy.basketTop + height - (MAP.basketHeight - MAP.basketTrackY);
+          return rim.map((item, i) => {
+            const width = Math.min(72, Math.floor(MAP.trackWidth / Math.max(1, rim.length)));
+            return (
+              <button
+                key={`${group.id}-${item.id}`}
+                type="button"
+                className={cx('mc-head', 'mc-config-head', item.kind === 'provider' && 'is-provider')}
+                style={{ left: trackX((i + .5) / rim.length) - width / 2, top: y - half, width }}
+                title={item.label}
+                aria-label={item.kind === 'more' ? `Inspect more members of ${group.name}` : `${item.kind} ${item.label}`}
+                onClick={() => {
+                  if (item.kind === 'node') onInspect?.({ kind: 'node', id: item.id });
+                  else onInspect?.({ kind: 'group', id: item.kind === 'group' ? item.id : group.id });
+                }}
+              >
+                {item.kind === 'node' && <Cat fur={item.fur ?? 'grey'} size={20} mini />}
+                {item.kind === 'group' && <BasketIcon />}
+                {(item.kind === 'provider' || item.kind === 'more') && <span>{item.label}</span>}
+              </button>
+            );
+          });
+        }
         const trackY = policy.basketTop + MAP.basketTrackY;
         return group.members.map((id) => {
           const node = view.loadById[id]?.node;
@@ -87,7 +121,7 @@ export function MemberHeads({ view, onSelect }: HeadProps) {
               title={`${node.name} · ${node.latencyMs} ms`}
               aria-label={`Use ${node.name} for ${group.name}, ${node.latencyMs} ms`}
               aria-pressed={on}
-              onClick={() => onSelect(group.id, id)}
+              onClick={() => onSelect?.(group.id, id)}
             >
               <Cat fur={node.fur} size={20} mini sleeping={!on} />
             </button>

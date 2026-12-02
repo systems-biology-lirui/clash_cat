@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { DetailsPanel } from './components/DetailsPanel';
 import { LivePage } from './components/live/LivePage';
 import { ConfigPage } from './components/config/ConfigPage';
@@ -27,6 +27,19 @@ function startState() {
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState, startState);
+  const [auto, setAuto] = useState(false);
+  const nodes = useMemo(() => {
+    if (!auto) return NODES;
+    const members = GROUPS.find(group => group.id === 'proxy')!.members;
+    const fastest = members[Math.floor(state.tick / 3) % members.length];
+    return NODES.map(node => node.id === fastest ? { ...node, latencyMs: 18 } : node);
+  }, [auto, state.tick]);
+  const selected = useMemo(() => {
+    if (!auto) return state.selected;
+    const members = GROUPS.find(group => group.id === 'proxy')!.members;
+    const fastest = nodes.filter(node => members.includes(node.id)).sort((a,b) => a.latencyMs - b.latencyMs)[0];
+    return { ...state.selected, proxy: fastest.id };
+  }, [auto, nodes, state.selected]);
   useTicker(() => {
     if (state.nav !== 'config' && state.nav !== 'live') dispatch({ type: 'tick' });
   }, ENCODING.live.tickMs);
@@ -47,17 +60,17 @@ export default function App() {
   const view = useMemo(
     () =>
       deriveRouting({
-        nodes: NODES,
+        nodes,
         groups: GROUPS,
         sites: SITES,
         baseRules: state.baseRules,
         customRules: state.customRules,
-        selected: state.selected,
+        selected,
         mode: state.mode,
         expanded: state.expanded,
         tick: state.tick,
       }),
-    [state.baseRules, state.customRules, state.selected, state.mode, state.expanded, state.tick],
+    [nodes, state.baseRules, state.customRules, selected, state.mode, state.expanded, state.tick],
   );
 
   return (
@@ -74,10 +87,10 @@ export default function App() {
           onToggleSystemProxy={() => dispatch({ type: 'toggleSystemProxy' })}
         />
         <StatsRow view={view} />
-        <RoutingMap view={view} state={state} dispatch={dispatch} />
+        <RoutingMap view={view} state={{...state, selected}} dispatch={dispatch} auto={auto} onAuto={() => setAuto(!auto)} />
         <div className="mc-row">
           <RulesPanel view={view} state={state} dispatch={dispatch} />
-          <DetailsPanel view={view} state={state} dispatch={dispatch} />
+          <DetailsPanel view={view} state={{...state, selected}} dispatch={dispatch} />
         </div>
         </>}
       </main>

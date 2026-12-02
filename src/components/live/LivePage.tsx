@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Highlight, PolicyId } from '../../types';
-import { connectionHost, liveMap, localApi, watchedDomain, type CheckStatus, type CoreConnection, type CoreSnapshot } from '../../lib/live/model';
+import { connectionHost, liveMap, localApi, pinHost, watchedDomain, type CheckStatus, type CoreConnection, type CoreSnapshot } from '../../lib/live/model';
 import { formatRate } from '../../lib/encodings';
 import { siteIdentity } from '../../lib/live/presentation';
 import { ChainBuilder } from './ChainBuilder';
@@ -17,7 +17,7 @@ function readWatchlist(): string[] {
   try {
     const list: unknown = JSON.parse(window.localStorage.getItem(WATCH_KEY) ?? '[]');
     return Array.isArray(list) ? [...new Set(list.filter((host): host is string =>
-      typeof host === 'string' && host === watchedDomain(host)))] : [];
+      typeof host === 'string' && host === pinHost(host)))] : [];
   } catch {
     return [];
   }
@@ -181,6 +181,7 @@ export function LivePage() {
         {error && <p>{error}</p>}
       </div> : undefined}
       onSelect={setSelected} onHover={setHover} onSite={selectSite}
+      onPin={host => { if (pinHost(host) && !watch.includes(host)) updateWatch([...watch, host]); }}
       onGate={(id) => setSelected({ kind: 'rule', id })} onExpand={setExpanded}>
       <div className="mc-card__head">
         <h2 className="mc-display mc-h2">Routing map</h2>
@@ -193,7 +194,7 @@ export function LivePage() {
       {error && map.entries.size > 0 && <p className="mc-config-error" role="status">{error}</p>}
       {pinOpen && <form className="mc-live-pin-form" onSubmit={(event) => {
         event.preventDefault();
-        const host = watchedDomain(input);
+        const host = pinHost(input);
         setInputError(!host);
         if (!host) return;
         if (!watch.includes(host)) updateWatch([...watch, host]);
@@ -250,9 +251,9 @@ export function LivePage() {
           : site.path.length > 0 && <span>{site.reported ? `Reported rule · ${site.reported} · Number unknown` : 'Rule unknown'}</span>}
         {checks[activeHost] && <span role="status">{statusText[checks[activeHost]]}</span>}
         {site.failed && site.path.length > 0 && <span className="mc-small mc-muted">Route from Clash connection history.</span>}
-        {!!watchedDomain(activeHost) && <div className="mc-card__tools mc-replay-tools">
-          <button className="mc-btn mc-btn--ghost" type="button" disabled={checks[activeHost] === 'checking'}
-            onClick={() => void check(activeHost)}>Check HTTPS</button>
+        {!!pinHost(activeHost) && <div className="mc-card__tools mc-replay-tools">
+          {!!watchedDomain(activeHost) && <button className="mc-btn mc-btn--ghost" type="button" disabled={checks[activeHost] === 'checking'}
+            onClick={() => void check(activeHost)}>Check HTTPS</button>}
           <button className="mc-btn mc-btn--ghost" type="button" onClick={() =>
             updateWatch(watchedSite ? watch.filter((host) => host !== activeHost) : [...watch, activeHost])}>
             {watchedSite ? 'Unpin website' : 'Pin website'}

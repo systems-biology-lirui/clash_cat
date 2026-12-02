@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent } from 'react';
 import type { RoutingView } from '../lib/derive';
-import { hitPolicy, MAP } from '../lib/geometry';
+import { dialerLeg, hitPolicy, MAP } from '../lib/geometry';
+import { dialerEdits } from '../lib/live/presentation';
 import { activeHighlight } from '../lib/highlight';
 import type { Action, AppState } from '../state/reducer';
 import type { Highlight, Point } from '../types';
@@ -14,6 +15,8 @@ import { RuleGates } from './map/RuleGates';
 import { SitePills, type PillHandlers } from './map/SitePills';
 
 interface Props {
+  auto: boolean;
+  onAuto: () => void;
   view: RoutingView;
   state: AppState;
   dispatch: Dispatch<Action>;
@@ -39,7 +42,22 @@ const DRAG_THRESHOLD_PX = 6;
  * Layer order, bottom to top: baskets, bands, couriers, laptop and Rules cat,
  * gates, policy cats, member heads, website pills, drag preview.
  */
-export function RoutingMap({ view, state, dispatch }: Props) {
+export function RoutingMap({ view, state, dispatch, auto, onAuto }: Props) {
+  const [chain, setChain] = useState<string[] | null>(null);
+  const [note, setNote] = useState('');
+  const add = (...lanes: string[]) => {
+    const next = [...(chain ?? [])];
+    for (const lane of lanes) {
+      const policy = view.policyById[lane];
+      if (!policy?.group) return;
+      if (next.at(-1) === lane) continue;
+      if (next.some(id => view.policyById[id].node.id === policy.node.id)) {
+        setNote('Choose a different cat to avoid a loop.'); return;
+      }
+      next.push(lane);
+    }
+    setChain(next); setNote('');
+  };
   const mapRef = useRef<HTMLDivElement>(null);
   const session = useRef<DragSession | null>(null);
   const pending = useRef<DragState | null>(null);
@@ -132,6 +150,9 @@ export function RoutingMap({ view, state, dispatch }: Props) {
       <div className="mc-card__head">
         <h2 className="mc-display mc-h2 mc-h2--sm">Live routing</h2>
         <div className="mc-card__tools">
+          <button className="mc-btn mc-btn--ghost" disabled={chain !== null} aria-pressed={auto} onClick={onAuto}>Auto demo · Proxy</button>
+          <button className="mc-btn mc-btn--ghost" disabled={auto} aria-pressed={chain !== null}
+            onClick={() => { setChain(chain ? null : []); setNote(''); }}>{chain ? 'Close draft' : 'Build chain'}</button>
           {state.toast && (
             <div role="status" className="mc-toast">
               <span>{state.toast.text}</span>
@@ -152,6 +173,13 @@ export function RoutingMap({ view, state, dispatch }: Props) {
         </div>
       </div>
 
+      {auto && <div className="mc-small" role="status">Simulated latency · Proxy → {view.policyById.proxy.node.name} · {view.policyById.proxy.node.latencyMs} ms</div>}
+      {chain && <div className="mc-card__tools">
+        <strong>Chain draft</strong>
+        <span role="status">{note || chain.map(id => view.policyById[id].node.name).join(' → ') || 'Drag an entry cat onto an exit cat, or click cats in order.'}</span>
+        {chain.length > 0 && <button className="mc-btn mc-btn--ghost" onClick={() => { setChain(chain.slice(0,-1)); setNote(''); }}>Undo hop</button>}
+        {chain.length > 1 && <details><summary>Draft YAML</summary><pre>{dialerEdits(chain.map(id => view.policyById[id].node.name))}</pre></details>}
+      </div>}
       <div className="mc-map-scroll">
         <div className="mc-map" ref={mapRef} style={{ height }}>
           <Baskets
@@ -165,11 +193,16 @@ export function RoutingMap({ view, state, dispatch }: Props) {
           />
           <MapBands view={view} lit={lit} isRule={isRule} draggedSiteId={draggedSiteId} />
           <Couriers view={view} lit={lit} draggedSiteId={draggedSiteId} />
+          {chain && <svg className="mc-layer" width={MAP.width} height={height} aria-label="Draft chain">
+            {chain.slice(1).map((id,i) => <path key={id} d={dialerLeg(view.policyById[chain[i]], view.policyById[id]).path}
+              fill="none" stroke="var(--mc-accent)" strokeWidth="3" strokeDasharray="6 4" />)}
+          </svg>}
 
           <MapOrigin />
 
           <RuleGates view={view} lit={lit} isRule={isRule} onHover={onHover} onUnhover={onUnhover} />
           <PolicyCats
+            draft={chain ? { pick: id => add(id), drop: (from,to) => add(from,to) } : undefined}
             view={view}
             lit={lit}
             focus={state.focus}
@@ -180,7 +213,10 @@ export function RoutingMap({ view, state, dispatch }: Props) {
             onHover={onHover}
             onUnhover={onUnhover}
           />
-          <MemberHeads view={view} onSelect={(groupId, nodeId) => dispatch({ type: 'selectMember', groupId, nodeId })} />
+          <MemberHeads view={view} onSelect={(groupId, nodeId) => {
+            if (auto && groupId === 'proxy') onAuto();
+            if (!chain) dispatch({ type: 'selectMember', groupId, nodeId });
+          }} />
           <SitePills
             view={view}
             lit={lit}

@@ -25,6 +25,7 @@ interface Props {
   onSelect: (spot: Highlight) => void;
   onGate: (id: string) => void;
   onSite: (host: string) => void;
+  onPin?: (host: string) => void;
   onExpand: (policy: PolicyId | null) => void;
   chains?: Map<PolicyId, ReturnType<typeof dialerChain>>;
   live?: boolean;
@@ -34,7 +35,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, onGate, onSite, onExpand, chains, live, siteChecks, nodeLabels, empty, children }: Props) {
+export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, onGate, onSite, onPin, onExpand, chains, live, siteChecks, nodeLabels, empty, children }: Props) {
   const bounds = live ? liveBounds(view) : null;
   const lit = hover ?? selected;
   const focus: Focus = selected && selected.kind !== 'rule' ? { kind: selected.kind, id: selected.id } : null;
@@ -123,7 +124,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
                 onHover={onHover} onUnhover={leave} />
               <MemberHeads view={view} onInspect={onSelect} />
               <SitePills view={view} lit={lit} focus={focus} isRule={false} draggedSiteId={null} checks={siteChecks}
-                handlers={{ onSiteClick: onSite, onExpand, onHover, onUnhover: leave }} />
+                handlers={{ onSiteClick: onSite, onPin, onExpand, onHover, onUnhover: leave }} />
             </div>
           </div>
         </div>

@@ -15,7 +15,7 @@ export const ENCODING = {
   /** Linear: a cat's band is exactly as wide as the bands of its websites together. */
   band: { pxPerKBps: 36 / 8000, minPx: 2 },
   /** Live ranks the visible destinations; limit their combined width to fit the map. */
-  rankedBand: { minPx: 1.5, maxPx: 18, decay: 0.58, totalPx: 48 },
+  rankedBand: { minPx: 1, maxPx: 12, decay: 0.58, totalPx: 32 },
   kitten: { minPx: 16, scalePx: 22, maxPx: 40, referenceKBps: 2800 },
   speed: { basePxPerSec: 520, halfSpeedLatencyMs: 60 },
   /**

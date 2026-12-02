@@ -10,6 +10,7 @@ import { cx } from '../cx';
 import { SiteIcon } from '../icons';
 
 export interface PillHandlers {
+  onPin?: (host: string) => void;
   onSiteClick: (siteId: string) => void;
   onExpand: (policy: PolicyId | null) => void;
   onHover: (spot: Highlight) => void;
@@ -93,6 +94,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
               if (siteId) handlers.onSiteClick(siteId);
               else handlers.onExpand(isBundle ? item.policy : null);
             }}
+            onDoubleClick={route && handlers.onPin ? () => handlers.onPin?.(route.site.host) : undefined}
             onPointerDown={siteId && handlers.onPointerDown ? (e) => handlers.onPointerDown?.(siteId, e) : undefined}
             onPointerMove={siteId ? handlers.onPointerMove : undefined}
             onPointerUp={siteId ? handlers.onPointerUp : undefined}

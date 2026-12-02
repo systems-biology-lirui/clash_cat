@@ -191,6 +191,9 @@ band paths morph over 0.45 s (CSS `d` transition).
 | **Add recording / Try sample recording** | play recorded traffic with routes estimated from the open config | done |
 | **Pin website** in Live | pin a domain in the website column | done |
 | **Build chain** in Live | draft an ordered set of dialer settings to copy into the config | done |
+| Double-click a website in Live | pin its domain locally | done |
+| Routing → Build chain, drag one foreground cat onto another or activate cats in order | draft entry → exit dialer settings in the demo | done |
+| Routing → Auto demo · Proxy | simulate probe results and select the lowest-latency member | done |
 | **Check HTTPS** in Live Details | test TLS through the local HTTP/mixed proxy | done |
 | Scrub the replay timeline | inspect an earlier or later traffic bucket | done |
 | Click a rule block or basket in Config | inspect the block's rules or the group's members | done |

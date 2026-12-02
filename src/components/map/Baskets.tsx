@@ -82,6 +82,12 @@ export function MemberHeads({ view, onSelect, onInspect }: HeadProps) {
           const y = policy.basketTop + height - (MAP.basketHeight - MAP.basketTrackY);
           return rim.map((item, i) => {
             const width = Math.min(MAP.headSize, Math.floor(MAP.trackWidth / rim.length));
+            if (item.caption && item.fur) return <button type="button" key={item.id} className="mc-rim-option"
+              style={{ left: MAP.basketLeft, top: y - half, width: MAP.basketWidth }}
+              onClick={() => onInspect?.({ kind: 'node', id: item.id })} title={item.label}>
+              <Cat fur={item.fur} size={20} mini sleeping={item.caption !== 'Selected'} />
+              <strong>{item.label}</strong><small>{item.caption}</small>
+            </button>;
             let label = item.label;
             if (item.kind === 'more') label = `Inspect more members of ${group.name}`;
             if (item.kind === 'provider') label = `Provider: ${item.label} (not loaded)`;

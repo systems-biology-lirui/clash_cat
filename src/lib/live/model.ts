@@ -47,6 +47,15 @@ export function watchedDomain(input: string) {
 }
 
 const typeKey = (type: string) => type.replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+export function pinHost(input: string) {
+  const host = input.trim().toLowerCase();
+  if (/^\d+(\.\d+){3}$/.test(host) && host.split('.').every(part => Number(part) <= 255)) return host;
+  if (/^[a-f\d:]+$/.test(host) && host.includes(':')) {
+    try { new URL(`http://[${host}]/`); return host; } catch { return ''; }
+  }
+  return watchedDomain(input);
+}
 const groupType = (type: string) => ({
   selector: 'select', urltest: 'url-test', fallback: 'fallback', loadbalance: 'load-balance', relay: 'relay',
 })[typeKey(type)] ?? type.toLowerCase();
@@ -241,7 +250,19 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
   const chains = new Map(view.policies.map((policy) => [policy.id, dialerChain(policy.node.name, dialerConfig)]));
   const groupNames = new Map<PolicyId, string>();
   for (const [name, exits] of aliases) {
-    if (groups.has(name)) for (const lane of exits.values()) groupNames.set(policyId(lane), name);
+    if (!groups.has(name)) continue;
+    const selector = current.proxies[name];
+    for (const [exit, lane] of exits) {
+      const id = policyId(lane);
+      groupNames.set(id, name);
+      const cfg = view.policyById[id]?.config;
+      if (!cfg || selector.all?.length !== 2 || !selector.all.every(member => dialerConfig.nodes.has(member))) continue;
+      cfg.tag = selector.now === exit ? 'Selected' : 'Observed';
+      cfg.rim = cfg.rim.filter(item => item.label !== exit).map(item => {
+        const via = dialerConfig.nodes.get(item.label)?.via;
+        return { ...item, caption: selector.now === item.label ? 'Selected' : via ? `Via ${via}` : 'Single hop' };
+      });
+    }
   }
   return { ...data, view, chains, entries, nodeLabels, groupNames };
 }

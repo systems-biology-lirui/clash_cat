@@ -8,6 +8,7 @@ import { cx } from '../cx';
 import { SignalBars } from '../icons';
 
 interface Props {
+  draft?: { pick: (lane: string) => void; drop: (from: string, to: string) => void };
   view: RoutingView;
   nodeLabels?: ReadonlyMap<string, string>;
   lit: Highlight | null;
@@ -26,7 +27,7 @@ interface Props {
  * or the white DIRECT cat. Name tag above with signal bars and latency.
  * Sleeps (closed eyes, "z") when it carries nothing.
  */
-export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover, nodeLabels }: Props) {
+export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover, nodeLabels, draft }: Props) {
   return (
     <>
       {view.policies.map((policy) => {
@@ -56,7 +57,11 @@ export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onT
             aria-label={cfg
               ? `${node.name}${cfg.tag ? `, ${cfg.tag}` : ''}${cfg.kind === 'unknown' ? ', unknown pick' : ''}`
               : `${node.name}${policy.id === DIRECT_ID ? '' : ` in ${policy.name}`}, ${node.latencyMs} ms`}
-            onClick={() => cfg?.kind === 'unknown' && onInspectPolicy ? onInspectPolicy(policy.id) : onToggle(node.id)}
+            draggable={!!draft && !!policy.group}
+            onDragStart={draft && policy.group ? e => e.dataTransfer.setData('application/x-meow-lane', policy.id) : undefined}
+            onDragOver={draft && policy.group ? e => e.preventDefault() : undefined}
+            onDrop={draft && policy.group ? e => { e.preventDefault(); draft.drop(e.dataTransfer.getData('application/x-meow-lane'), policy.id); } : undefined}
+            onClick={() => draft && policy.group ? draft.pick(policy.id) : cfg?.kind === 'unknown' && onInspectPolicy ? onInspectPolicy(policy.id) : onToggle(node.id)}
             onMouseEnter={() => onHover(spot)}
             onMouseLeave={() => onUnhover(spot)}
           >

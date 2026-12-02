@@ -27,6 +27,7 @@ export interface SiteRoute {
 }
 
 export interface ConfigRimItem {
+  caption?: string;
   id: string;
   label: string;
   kind: 'node' | 'group' | 'provider' | 'auto' | 'more';

@@ -1820,3 +1820,6 @@ button {
 .mc-group-options { list-style: none; padding: 0; margin: 0; }
 .mc-group-options li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--mc-line); }
 .mc-group-options small { color: var(--mc-muted); }
+.mc-rim-option { position:absolute; display:flex; align-items:center; justify-content:center; gap:6px; height:28px; padding-inline:8px; background:transparent; border:0; font:inherit; font-size:12px; }
+.mc-rim-option strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.mc-rim-option small { flex:none; color:var(--mc-wicker-ink); }

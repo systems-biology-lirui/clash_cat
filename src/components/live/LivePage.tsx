@@ -110,6 +110,8 @@ export function LivePage() {
       routeId ? map.view.policyById[map.view.routeBySite[routeId]?.policy] : undefined;
   const detailNode = selected?.kind === 'node' ? map.index.nodes.get(selected.id.replace(/^node:/, '')) : undefined;
   const hops = selectedPolicy ? map.chains.get(selectedPolicy.id) ?? [] : [];
+  const groupName = selectedPolicy && map.groupNames.get(selectedPolicy.id);
+  const group = groupName ? state?.current.proxies[groupName] : undefined;
   const gate = selected?.kind === 'rule' ? map.gateSources.find(({ id }) => id === selected.id) : undefined;
   const editNodes = Object.entries(state?.current.proxies ?? {})
     .filter(([name, proxy]) => !proxy.all && !/^(direct|reject|pass|compatible|dns)([-_].*)?$/i.test(name))
@@ -169,7 +171,7 @@ export function LivePage() {
       </div>
       {state && <dl className="mc-live-metrics">
         <div><dt>Traffic</dt><dd>{total}</dd></div>
-        <div><dt>Connections</dt><dd>{state.current.connections.length}</dd></div>
+        <div><dt>Connections</dt><dd>{state.current.connections.filter(entry => connectionHost(entry)).length}</dd></div>
       </dl>}
     </header>
     <ConfigMap live view={map.view} chains={map.chains} siteChecks={checks} nodeLabels={map.nodeLabels} flight={null} selected={focus} hover={hover}
@@ -259,6 +261,16 @@ export function LivePage() {
       </>}
       {!site && (selectedPolicy || detailNode) && <strong>{selectedPolicy
         ? `${selectedPolicy.name} · ${selectedPolicy.node.name}` : detailNode?.name}</strong>}
+      {!site && group?.all && <div className="mc-stack">
+        <strong className="mc-small mc-muted">{group.type.toLowerCase() === 'selector' ? 'Manual selection' : group.type} · {groupName}</strong>
+        <ul className="mc-group-options">{group.all.map(name => {
+          const member = state?.current.proxies[name];
+          const via = member?.['dialer-proxy'];
+          const route = via ? `Via ${via}` : member?.all ? 'Group' : !member ? 'Unknown' :
+            name === 'DIRECT' ? 'Direct' : 'Single hop';
+          return <li key={name}><span>{name}</span><small>{route}</small>{name === group.now && <b className="mc-pill">Selected</b>}</li>;
+        })}</ul>
+      </div>}
       {!!hops.length && <><strong className="mc-small mc-muted">Dialer chain</strong><ol className="mc-live-chain" aria-label="Dialer chain">
         {[...hops].reverse().map((hop, i) => <li key={i}>
           {hop.fur && <Cat mini fur={hop.fur} size={24} />}

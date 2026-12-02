@@ -198,7 +198,8 @@ export function configView(config: ConfigModel, options: {
     const node = mapNode(leaf ?? name, index);
     const kind = id === unknownId ? 'hidden' : leaf && reject(leaf) ? 'flap' : leaf ? 'cat' : 'unknown';
     const count = index.targetCounts.get(name) ?? 0;
-    const tag = group && !global ? (options.live ? 'in use' : auto ? 'auto' : 'default') : '';
+    const liveTag = group?.type === 'select' ? 'manual' : group?.type ?? '';
+    const tag = group && !global ? (options.live ? liveTag : auto ? 'auto' : 'default') : '';
     const meta: ProxyGroup | null = basket ? { id, name, members: [] } : null;
     return {
       id, name, node, group: meta, y: layout.anchor[id] ?? MAP.centerY,

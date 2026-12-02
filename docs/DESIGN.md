@@ -254,7 +254,10 @@ a check produces a result. A failed check keeps the last observed path and highl
 website and its exit. Rules without a matched controller rule number have a separate unknown
 gate. Live shortens names on the map and keeps original labels in Details.
 
-Live ranks visible website bands by their current upload plus download rate. A collapsed
+Live excludes controller-internal (`Inner`) connections from website traffic. Group details
+show manual or automatic selection, the controller's current pick and each member's dialer.
+Live ranks visible website bands by their current upload plus download rate. Width falls
+exponentially with rank toward a thin baseline. A collapsed
 bundle ranks by its combined rate. Equal rates share a width and idle websites draw no
 traffic band. A single active destination takes the widest rank. A common scale keeps
 the sum within the trunk's width budget. Each bundle divides its width among its routes

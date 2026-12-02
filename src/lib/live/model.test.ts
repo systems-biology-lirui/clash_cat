@@ -23,6 +23,16 @@ const current: CoreSnapshot = {
 };
 
 describe('local dashboard', () => {
+  it('removes internal transport traffic while keeping independent visits to the same IP', () => {
+    const connection = current.connections[0];
+    const internal = { ...connection, id: 'transport', metadata: { destinationIP: '192.0.2.1', type: 'Inner' } };
+    const previous = { ...current, time: 1000, connections: [] };
+    const view = liveMap({ ...current, connections: [connection, internal] }, previous, [], null);
+    expect(view.entries.size).toBe(1);
+    expect(view.view.totalKBps).toBe(3);
+    const visit = { ...internal, id: 'client', metadata: { ...internal.metadata, type: 'Tun' } };
+    expect(liveMap({ ...current, connections: [connection, internal, visit] }, previous, [], null).entries.size).toBe(2);
+  });
   it('uses connection counters and the observed exit with the current dialer pick', () => {
     const earlier = { ...current, time: 1000, connections: [{ ...current.connections[0], download: 1024, upload: 1024 }] };
     const { view, chains, entries } = liveMap(current, earlier, [], null);

@@ -43,6 +43,7 @@ describe('encodings', () => {
     expect(widths[2]).toBeGreaterThan(0);
     expect(widths[3]).toBeGreaterThan(widths[2]);
     expect(widths[0]).toBeGreaterThan(widths[3]);
+    expect(widths[0] - widths[3]).toBeGreaterThan(widths[3] - widths[2]);
     expect(widths[4]).toBe(widths[0]);
     expect(rankedBandWidths(rates.map(rate => rate * 10000))).toEqual(widths);
     expect(rankedBandWidths([0, 0])).toEqual([0, 0]);

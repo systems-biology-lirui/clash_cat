@@ -9,7 +9,7 @@ import type { PillItem } from '../derive';
 
 export interface CoreConnection {
   id: string;
-  metadata?: { host?: string; destinationIP?: string };
+  metadata?: { host?: string; destinationIP?: string; type?: string };
   chains?: string[];
   rule?: string;
   rulePayload?: string;
@@ -57,6 +57,7 @@ function group(name: string, proxy: Proxy, members: string[], selected: string):
 }
 
 export function connectionHost(entry: CoreConnection) {
+  if (entry.metadata?.type?.toLowerCase() === 'inner') return undefined;
   return entry.metadata?.host?.toLowerCase().replace(/\.$/, '') || entry.metadata?.destinationIP;
 }
 
@@ -120,7 +121,7 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     const entry = retained.get(host);
     return entry && !activeHosts.has(host) ? [entry] : [];
   });
-  const tracked = [...current.connections, ...remembered];
+  const tracked = [...current.connections, ...remembered].filter(entry => connectionHost(entry));
   const active = new Set(current.connections);
   const lanes = new Map<string, Set<string>>();
   for (const entry of tracked) {
@@ -238,7 +239,11 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
   const rates = new Map([...entries].map(([id, entry]) => [id, entry.rate]));
   const view = buildFrame({ ...data.view, via }, rates, liveWidths(data.view.items, rates));
   const chains = new Map(view.policies.map((policy) => [policy.id, dialerChain(policy.node.name, dialerConfig)]));
-  return { ...data, view, chains, entries, nodeLabels };
+  const groupNames = new Map<PolicyId, string>();
+  for (const [name, exits] of aliases) {
+    if (groups.has(name)) for (const lane of exits.values()) groupNames.set(policyId(lane), name);
+  }
+  return { ...data, view, chains, entries, nodeLabels, groupNames };
 }
 
 export async function localApi<T>(endpoint: string, signal?: AbortSignal): Promise<T> {

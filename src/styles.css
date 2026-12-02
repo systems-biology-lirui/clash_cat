@@ -1817,3 +1817,6 @@ button {
   .mc-live-metrics { gap: 12px; }
   .mc-live-metrics div + div { padding-left: 12px; }
 }
+.mc-group-options { list-style: none; padding: 0; margin: 0; }
+.mc-group-options li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--mc-line); }
+.mc-group-options small { color: var(--mc-muted); }

@@ -15,7 +15,7 @@ export const ENCODING = {
   /** Linear: a cat's band is exactly as wide as the bands of its websites together. */
   band: { pxPerKBps: 36 / 8000, minPx: 2 },
   /** Live ranks the visible destinations; limit their combined width to fit the map. */
-  rankedBand: { minPx: 4, maxPx: 14, totalPx: 48 },
+  rankedBand: { minPx: 1.5, maxPx: 18, decay: 0.58, totalPx: 48 },
   kitten: { minPx: 16, scalePx: 22, maxPx: 40, referenceKBps: 2800 },
   speed: { basePxPerSec: 520, halfSpeedLatencyMs: 60 },
   /**
@@ -44,11 +44,10 @@ export function bandWidth(kbps: number): number {
 
 /** One width per visible destination in the caller's original order. */
 export function rankedBandWidths(rates: number[]): number[] {
-  const levels = [...new Set(rates.filter(rate => rate > 0))].sort((a, b) => a - b);
-  const { minPx, maxPx, totalPx } = ENCODING.rankedBand;
+  const levels = [...new Set(rates.filter(rate => rate > 0))].sort((a, b) => b - a);
+  const { minPx, maxPx, decay, totalPx } = ENCODING.rankedBand;
   const widthByRate = new Map(levels.map((rate, rank) => {
-    const position = levels.length === 1 ? 1 : rank / (levels.length - 1);
-    return [rate, minPx + position * (maxPx - minPx)];
+    return [rate, minPx + (maxPx - minPx) * decay ** rank];
   }));
   const widths = rates.map(rate => widthByRate.get(rate) ?? 0);
   const sum = widths.reduce((a, b) => a + b, 0);

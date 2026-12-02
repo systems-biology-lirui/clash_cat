@@ -286,7 +286,7 @@ export function hitPolicy(p: Point, layout: PolicyLayout): PolicyId | null {
 }
 
 /** The point on an incoming cubic band where the replay hop is drawn. */
-export function dialerPosition(gateY: number | undefined, anchor: number, catSize: number = MAP.catSize): number {
+export function dialerPosition(gateY: number | undefined, anchor: number, catSize: number = MAP.catSize, xPosition: number = CONFIG_MAP.dialerX): number {
   const control = gateY === undefined ? MAP.ctrl.bypass : MAP.ctrl.gate;
   const start = gateY === undefined ? MAP.ruleCatRight : MAP.gateRight;
   const end = MAP.catX - catSize / 2;
@@ -295,10 +295,16 @@ export function dialerPosition(gateY: number | undefined, anchor: number, catSiz
   for (let i = 0; i < 16; i++) {
     const t = (lo + hi) / 2;
     const x = (1 - t) ** 3 * start + 3 * (1 - t) * t * control + t ** 3 * end;
-    if (x < CONFIG_MAP.dialerX) lo = t;
+    if (x < xPosition) lo = t;
     else hi = t;
   }
   const t = (lo + hi) / 2;
   const from = gateY ?? MAP.centerY;
   return from + (anchor - from) * t * t * (3 - 2 * t);
+}
+
+/** Keep dialer cats to the left of the exit cat, in traversal order. */
+export function dialerPositions(count: number): number[] {
+  const spacing = Math.min(30, (CONFIG_MAP.dialerX - MAP.gateRight - 16) / Math.max(1, count - 1));
+  return Array.from({ length: count }, (_, i) => CONFIG_MAP.dialerX - (count - 1 - i) * spacing);
 }

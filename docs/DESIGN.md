@@ -189,6 +189,8 @@ band paths morph over 0.45 s (CSS `d` transition).
 | Test a domain | which gate catches it → group → cat | done |
 | **Config → Choose file / Try sample** | inspect a Clash YAML file in a read-only map | done |
 | **Add recording / Try sample recording** | play recorded traffic with routes estimated from the open config | done |
+| **Watch website** in Live | pin a domain in the website column | done |
+| **Check HTTPS** in Live Details | test TLS through the local HTTP/mixed proxy | done |
 | Scrub the replay timeline | inspect an earlier or later traffic bucket | done |
 | Click a rule block or basket in Config | inspect the block's rules or the group's members | done |
 | Test or click a domain in Config | show the offline route and play one courier trip | done |
@@ -235,6 +237,16 @@ The whole recording determines gate and pill placement. The timeline updates wid
 reordering them. Quiet gates and pills fade until they carry traffic. Details shows the matching
 rule for each exact host in a grouped pill and expands the configured dialer chain. Replay
 reads files in memory. Close clears the config and recording.
+
+### Live Clash
+
+The local dashboard reads the core's active connections, rules and proxy groups. Traffic
+widths follow the change in byte counters. Dialer chips follow the dial-in order from the
+entry to the exit. Live uses the configured dialers and current group picks.
+
+Watched websites stay visible with zero traffic. An explicit HTTPS check uses the local
+proxy and adds a badge when the TLS connection fails. An idle website remains idle until
+a check produces a result.
 
 ### Modes
 

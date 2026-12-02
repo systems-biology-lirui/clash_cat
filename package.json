@@ -14,7 +14,8 @@
     "preview:html": "vite build && node scripts/build-preview.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "local": "node scripts/serve-local.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.0",

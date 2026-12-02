@@ -1,5 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { RoutingView } from '../../lib/derive';
+import type { CheckStatus } from '../../lib/live/model';
 import { formatRate } from '../../lib/encodings';
 import { MAP } from '../../lib/geometry';
 import { itemIsLit } from '../../lib/highlight';
@@ -26,6 +27,7 @@ interface Props {
   isRule: boolean;
   draggedSiteId: string | null;
   handlers: PillHandlers;
+  checks?: Record<string, CheckStatus | 'checking'>;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props {
  * a plug on its left and can be dragged onto a basket. Each pill does a tiny
  * bounce when its kitten arrives (same cycle as the courier).
  */
-export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }: Props) {
+export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, checks }: Props) {
   const anyLit = lit !== null;
   return (
     <>
@@ -43,6 +45,8 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
         if (!policy) return null;
         const coat = COAT_COLORS[policy.node.fur];
         const route = item.route;
+        const status = route && checks && Object.hasOwn(checks, route.site.host) ? checks[route.site.host] : undefined;
+        const statusLabel = status === 'unreachable' ? 'HTTPS check failed' : status === 'reachable' ? 'HTTPS reachable' : '';
         const siteId = route?.site.id ?? null;
         const isBundle = item.kind === 'bundle';
         const selected = !!siteId && focus?.kind === 'site' && focus.id === siteId;
@@ -69,6 +73,8 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               anyLit && itemIsLit(item, lit) && 'is-lit',
               (selected || dragged) && 'is-on',
               view.replay && item.kind !== 'less' && item.width === 0 && 'is-quiet',
+              route?.watched && 'is-watched',
+              status === 'unreachable' && 'is-unreachable',
               draggable && 'is-draggable',
               dragged && 'is-dragging',
             )}
@@ -80,7 +86,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
                   : undefined,
             }}
             aria-pressed={route ? selected : undefined}
-            aria-label={aria}
+            aria-label={[aria, route?.watched && 'Watched', statusLabel].filter(Boolean).join(' · ')}
             title={route?.configLabel}
             onClick={() => {
               if (siteId) handlers.onSiteClick(siteId);
@@ -98,6 +104,8 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers }:
               <SiteIcon kind={route ? route.site.kind : isBundle ? 'more' : 'less'} color={coat.ink} />
             </span>
             <span className="mc-site__host">{label}</span>
+            {route?.watched && <span className="mc-live-star" title="Watched" aria-hidden="true">★</span>}
+            {statusLabel && <span className="mc-live-check" title={statusLabel} aria-hidden="true">{status === 'unreachable' ? '×' : '✓'}</span>}
             {policy.config && route?.configMark && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
             {(!policy.config || view.replay) && item.kind !== 'less' && (view.replay || item.width > 0) && <span className="mc-site__rate">{view.replay && item.kbps === 0 ? '0 B' : formatRate(item.kbps)}</span>}
           </button>

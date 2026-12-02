@@ -133,7 +133,7 @@ export function ConfigDetails({ config, data, selected, onSelect, replay }: Prop
     {!!hops?.length && <div className="mc-stack">
       <strong>Dialer chain {hops.length > 1 && <span className="mc-pill">+{hops.length - 1} hops</span>}</strong>
       <ol className="mc-config-detail-list">
-        {hops.map((hop, i) => <li key={i}>{hop.name} · {hop.kind}{hop.auto ? ' · auto' : ''}</li>)}
+        {[...hops].reverse().map((hop, i) => <li key={i}>{hop.name} · {hop.kind}{hop.auto ? ' · auto' : ''}</li>)}
       </ol>
     </div>}
   </section>;

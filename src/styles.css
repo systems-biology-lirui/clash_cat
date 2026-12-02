@@ -1671,3 +1671,9 @@ button {
   font-weight: 800;
 }
 .mc-replay-hop.is-automatic { border-style: dashed; }
+
+.mc-site.is-watched { opacity: 1; }
+.mc-live-star { color: var(--mc-accent); }
+.mc-live-check { font-weight: 900; }
+.mc-site.is-unreachable .mc-live-check { color: var(--mc-danger); }
+.mc-site.is-unreachable { border-color: var(--mc-danger); }

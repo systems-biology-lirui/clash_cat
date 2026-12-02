@@ -9,6 +9,30 @@ and which cat, and change it by dragging.
 > groups, websites and rules (`src/data/demo.ts`). Connecting to a real mihomo core is a later step —
 > see [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Use it as a local Clash dashboard
+
+Start your Clash or mihomo client, then run `npm run local` from this checkout. Open
+`http://127.0.0.1:5174/?live`. The **Live** map reads the running core and refreshes its
+connections about every two seconds. **Routing** and **Config** still work offline in the
+standalone preview.
+
+The dashboard expects a controller on `127.0.0.1:9090` and an HTTP or mixed proxy port on
+`127.0.0.1:7890`. If your client uses other ports, set `MEOW_CONTROLLER_PORT` or
+`MEOW_PROXY_PORT` before running the command. Set `MEOW_CONTROLLER_SECRET` in the launcher's
+environment if the controller requires it. The launcher keeps the secret on the server and
+binds to `127.0.0.1`. Do not put the secret in a URL or commit it.
+
+- **Watch website** pins a domain on the right, even when it has no active connections. The
+  browser remembers the watchlist locally.
+- Select a website and click **Check HTTPS** to open a TLS connection through the local Clash
+  proxy. The badge reflects the latest manual check. A missing local proxy is shown separately.
+  The check uses an unauthenticated local HTTP/mixed listener.
+- Read the small dialer cats from left to right, ending at the exit cat. Details lists the full
+  chain. Live uses the core's dialer settings and current group picks when available.
+
+This version reads the core. Proxy rules, node selection and system settings are managed in your
+existing Clash client.
+
 ## Preview without installing anything
 
 Open **[`preview/index.html`](preview/index.html)** in a browser: download the repo (or just that

@@ -4,7 +4,7 @@ import { sameHighlight } from '../lib/highlight';
 import { orderedRules, rerouteSite } from '../lib/rules';
 import type { Focus, Highlight, Mode, PolicyId, Rule } from '../types';
 
-export type NavId = 'routing' | 'config' | 'proxies' | 'rules' | 'logs' | 'settings';
+export type NavId = 'routing' | 'config' | 'live' | 'proxies' | 'rules' | 'logs' | 'settings';
 
 /** "Rule added · Undo". `previous` is the custom-rule list to go back to. */
 export interface Toast {

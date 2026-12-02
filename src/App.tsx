@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { DetailsPanel } from './components/DetailsPanel';
+import { LivePage } from './components/live/LivePage';
 import { ConfigPage } from './components/config/ConfigPage';
 import { BackgroundPaws, FurFilter } from './components/Decor';
 import { RoutingMap } from './components/RoutingMap';
@@ -18,10 +19,16 @@ const TOAST_MS = 6000;
 /** Demo latency test duration. */
 const TESTING_MS = 1400;
 
+function startState() {
+  // The local launcher serves the same HTML as the offline preview.
+  return typeof window !== 'undefined' && window.location.hostname === '127.0.0.1' &&
+    new URLSearchParams(window.location.search).has('live') ? { ...initialState, nav: 'live' as const } : initialState;
+}
+
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(reducer, initialState, startState);
   useTicker(() => {
-    if (state.nav !== 'config') dispatch({ type: 'tick' });
+    if (state.nav !== 'config' && state.nav !== 'live') dispatch({ type: 'tick' });
   }, ENCODING.live.tickMs);
 
   useEffect(() => {
@@ -59,7 +66,7 @@ export default function App() {
       <BackgroundPaws />
       <Sidebar nav={state.nav} onNav={(nav) => dispatch({ type: 'setNav', nav })} />
       <main className="mc-main">
-        {state.nav === 'config' ? <ConfigPage /> : <>
+        {state.nav === 'live' ? <LivePage /> : state.nav === 'config' ? <ConfigPage /> : <>
         <TopBar
           mode={state.mode}
           systemProxy={state.systemProxy}

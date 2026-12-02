@@ -30,7 +30,7 @@ export function registrableDomain(host: string) {
 
 export function dialerChain(node: string, index: ReturnType<typeof configView>['index']) {
   const seen = new Set([node]);
-  const hops: { name: string; kind: string; auto: boolean; fur?: Fur }[] = [];
+  const hops: { name: string; kind: string; auto: boolean; fur?: Fur; leaf?: string }[] = [];
   let via = index.nodes.get(node)?.via;
   while (via) {
     const pick = configuredPick(via, index);
@@ -38,7 +38,7 @@ export function dialerChain(node: string, index: ReturnType<typeof configView>['
     const leaf = pick.leaf && index.nodes.get(pick.leaf);
     const kind = loop ? 'loop' : index.groups.get(via)?.type ?? (leaf ? leaf.type : index.providers.includes(via) ? 'provider' : 'unknown');
     const fur = loop ? undefined : pick.leaf === 'DIRECT' ? 'white' : leaf ? leaf.fur : undefined;
-    hops.push({ name: via, kind, auto: pick.auto, fur });
+    hops.push({ name: via, kind, auto: pick.auto, fur, leaf: !loop && pick.leaf ? pick.leaf : undefined });
     if (loop || !leaf) break;
     for (const name of pick.chain) seen.add(name);
     via = leaf.via;
@@ -112,7 +112,7 @@ function stack<T extends { width: number }>(items: T[], y: number, place: (item:
   }
 }
 
-function buildFrame(base: RoutingView, rates: Map<string, number>): RoutingView {
+export function buildFrame(base: RoutingView, rates: Map<string, number>): RoutingView {
   const routes = base.routes.map((route) => {
     const kbps = rates.get(route.site.id) ?? 0;
     return { ...route, kbps, width: bandWidth(kbps) };

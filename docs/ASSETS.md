@@ -98,8 +98,8 @@ chain or an unloaded provider. The `mc-config-courier` variation plays one exist
 Fredoka and Nunito use the Latin variable WOFF2 files from Fontsource (SIL OFL). The standalone
 preview inlines them and includes both license notices. Other scripts and emoji use system fonts.
 
-Config uses `mc-replay-hop` for an incoming-band chip with a 24 px mini Cat in static and
-replay views. Its tooltip and accessible name identify the hop and any automatic pick. The
+Live and Config use `mc-replay-hop` for incoming-band chips with 24 px mini Cats, ordered
+from the entry dialer to the exit. Its tooltip and accessible name identify the hop and any automatic pick. The
 outline is dashed for automatic or unresolved hops. Unresolved hops show `?`.
 The replay timeline reuses `mc-btn` and `mc-segmented` with a native range input.
 

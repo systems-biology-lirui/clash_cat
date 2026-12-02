@@ -6,6 +6,7 @@ import { Paw } from './icons';
 
 const NAV: Array<{ id: NavId; label: string; color: string }> = [
   { id: 'routing', label: 'Routing', color: ACCENTS.lilac.main },
+  { id: 'live', label: 'Live', color: ACCENTS.green.main },
   { id: 'config', label: 'Config', color: ACCENTS.violet.main },
   { id: 'proxies', label: 'Proxies', color: ACCENTS.green.main },
   { id: 'rules', label: 'Rules', color: ACCENTS.orange.main },
@@ -45,7 +46,7 @@ export function Sidebar({ nav, onNav }: Props) {
         ))}
       </div>
 
-      {nav !== 'config' && (
+      {nav !== 'config' && nav !== 'live' && (
         <div className="mc-profile">
           <span className="mc-eyebrow">Profile</span>
           <span className="mc-profile__name">[YOUR PROFILE NAME]</span>

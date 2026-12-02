@@ -11,12 +11,12 @@ interface PillLayout {
 /** Lay out the visible sites and bundles, shared by the demo and the static config map. */
 export function layoutPills(policies: PolicyView[], { expanded, baseHeight, staticWidth }: PillLayout) {
   // Pills: per policy, the busiest websites, then "+N more" (or "Show less" when open).
-  const max = MAP.maxVisibleSites;
   const items: PillItem[] = [];
   /** Where each pill would like to sit (same index as `items`). */
   const wants: number[] = [];
   for (const policy of policies) {
     const list = policy.routes;
+    const max = Math.max(MAP.maxVisibleSites, list.filter((route) => route.watched).length);
     const group: PillItem[] = [];
     const siteItem = (route: SiteRoute): PillItem => ({
       key: route.site.id,

@@ -20,6 +20,7 @@ export interface SiteRoute {
   /** Width of its yarn band in px. */
   width: number;
   configMark?: string;
+  watched?: boolean;
   configLabel?: string;
 }
 

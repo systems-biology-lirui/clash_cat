@@ -24,7 +24,7 @@ const ruleTarget = (rule: ConfigRule) => rule.type === 'SUB-RULE' ? `sub:${rule.
 const pass = (target: string) => target === 'PASS' || target === 'PASS-RULE';
 const reject = (target: string) => target === 'REJECT' || target === 'REJECT-DROP';
 
-export function configIndex(config: ConfigModel) {
+export function configIndex(config: ConfigModel, live = false) {
   const groups = new Map(config.groups.map((group) => [group.name, group]));
   const nodes = new Map(config.nodes.map((node, i) => [node.name, { ...node, fur: coats[i % coats.length] ?? 'grey' }]));
   const providers = config.providers.map((provider) => provider.name);
@@ -32,7 +32,7 @@ export function configIndex(config: ConfigModel) {
   for (const rule of config.rules) {
     if (rule.target && rule.type !== 'SUB-RULE') targetCounts.set(rule.target, (targetCounts.get(rule.target) ?? 0) + 1);
   }
-  return { groups, nodes, providers, targetCounts };
+  return { groups, nodes, providers, targetCounts, live };
 }
 
 type ConfigIndex = ReturnType<typeof configIndex>;
@@ -49,7 +49,7 @@ export function configuredPick(name: string, index: ConfigIndex) {
     const group = index.groups.get(name);
     if (!group || group.type === 'relay') break;
     auto ||= isAutoGroup(group.type);
-    const useDefault = group.type === 'select' && group.members.includes(group.defaultMember);
+    const useDefault = (index.live || group.type === 'select') && group.members.includes(group.defaultMember);
     name = (useDefault ? group.defaultMember : group.members[0]) ?? '';
   }
   return { chain, leaf: null, auto };
@@ -125,6 +125,7 @@ interface ReplaySite {
   label: string;
   outcome: DomainRoute;
   total: number;
+  watched?: boolean;
 }
 
 export function configView(config: ConfigModel, options: {
@@ -132,8 +133,9 @@ export function configView(config: ConfigModel, options: {
   expanded: PolicyId | null;
   reveal?: string;
   replaySites?: ReplaySite[];
+  live?: boolean;
 }) {
-  const index = configIndex(config);
+  const index = configIndex(config, options.live);
   const replay = options.replaySites;
   const replayById = new Map(replay?.map((site) => [site.id, site]));
   const trafficByRule = new Map<number, number>();
@@ -170,6 +172,10 @@ export function configView(config: ConfigModel, options: {
     const sub = rule.type === 'SUB-RULE';
     declarations.set(id, { id, name: rule.target, basket: !sub && index.groups.has(rule.target), sub });
   }
+  if (options.live) for (const key of replayTargets) {
+    if (!key || declarations.has(policyId(key))) continue;
+    declarations.set(policyId(key), { id: policyId(key), name: key, basket: index.groups.has(key), sub: false });
+  }
   if (direct) declarations.set(DIRECT_ID, { id: DIRECT_ID, name: 'DIRECT', basket: false, sub: false });
   if (global) declarations.set(bypassId, { id: bypassId, name: 'GLOBAL', basket: true, sub: false });
   if ([...outcomes.values()].some((route) => !route.target)) {
@@ -184,7 +190,7 @@ export function configView(config: ConfigModel, options: {
     const node = mapNode(leaf ?? name, index);
     const kind = id === unknownId ? 'hidden' : leaf && reject(leaf) ? 'flap' : leaf ? 'cat' : 'unknown';
     const count = index.targetCounts.get(name) ?? 0;
-    const tag = group && !global ? (auto ? 'auto' : 'default') : '';
+    const tag = group && !global ? (options.live ? 'in use' : auto ? 'auto' : 'default') : '';
     const meta: ProxyGroup | null = basket ? { id, name, members: [] } : null;
     return {
       id, name, node, group: meta, y: layout.anchor[id] ?? MAP.centerY,
@@ -192,7 +198,7 @@ export function configView(config: ConfigModel, options: {
       config: {
         kind, tag, auto, rim: global ? [] : mapRim(name, index), height: layout.basketHeight,
         catSize: basket && layout.basketHeight === CONFIG_MAP.compactHeight ? CONFIG_MAP.compactCat : MAP.catSize,
-        label: global ? name : `${name} · ${count} ${count === 1 ? 'rule' : 'rules'}`,
+        label: global || options.live ? name : `${name} · ${count} ${count === 1 ? 'rule' : 'rules'}`,
         count: global ? null : count,
       },
     };
@@ -225,13 +231,14 @@ export function configView(config: ConfigModel, options: {
       site: { id, host, kind, baseKBps: site?.total ?? 0 }, index: routes.length,
       match: rule && outcome.rule ? { rule, index: outcome.rule.num - 1 } : null,
       policy: targetId, node: policy.node, kbps: 0, width: outcome.target ? CONFIG_MAP.band : 0,
+      watched: site?.watched,
       configMark: [outcome.result === 'likely' && '≈', (outcome.earlier.length || !outcome.target) && '?'].filter(Boolean).join(' '),
       configLabel: firstRules.length ? `${routeLabel} Could be caught earlier by ${firstRules.join(', ')}.` : routeLabel,
     };
     routes.push(route);
     policy.routes.push(route);
   }
-  if (replay) for (const policy of policies) policy.routes.sort((a, b) => b.site.baseKBps - a.site.baseKBps);
+  if (replay) for (const policy of policies) policy.routes.sort((a, b) => Number(!!b.watched) - Number(!!a.watched) || b.site.baseKBps - a.site.baseKBps);
   const revealed = routes.find((route) => route.site.id === options.reveal)?.policy;
   const { height, gap } = CONFIG_MAP.gate;
   const baseHeight = Math.max(layout.baseHeight, gateSources.length * (height + gap) + 16);

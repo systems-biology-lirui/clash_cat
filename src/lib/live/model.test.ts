@@ -66,6 +66,16 @@ describe('local dashboard', () => {
     expect([...entries.values()][0]).toMatchObject({ rule: null, path: ['Proxy', 'Exit'], reported: 'IPCIDR6 · 2001:db8::/32' });
   });
 
+  it('keeps website positions when rates and controller connection order change', () => {
+    const hosts = ['chatgpt.com', 'claude.ai', 'github.com', 'cdn.example.net'];
+    const entries = hosts.map((host, index) => ({ ...current.connections[0], id: host, metadata: { host }, download: 2048 * index }));
+    const snapshot = { ...current, connections: entries };
+    const next = { ...snapshot, time: 5000, connections: [...entries].reverse().map(entry => ({ ...entry, download: entry.download + 8192 })) };
+    const layout = (data: ReturnType<typeof liveMap>) => data.view.items.map(item => [item.key, item.y]);
+    expect(layout(liveMap(next, snapshot, ['claude.ai'], null))).toEqual(layout(liveMap(snapshot, null, ['claude.ai'], null)));
+    expect(liveMap(next, snapshot, ['claude.ai'], null).view.items[0].route?.site.host).toBe('claude.ai');
+  });
+
   it('retains a failed website path without attributing live traffic', () => {
     const host = 'www.example.com';
     const { view, entries } = liveMap({ ...current, connections: [] }, current, [host], null,

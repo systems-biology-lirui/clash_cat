@@ -2,6 +2,9 @@
 
 Instructions for AI coding agents (Codex, GPT, Claude, …) working in this repository.
 
+Keep edits, reviews, previews and commits local. Publishing to GitHub requires a new
+explicit request from the user.
+
 ## What this project is
 
 **Meow Clash** is a single-page React + TypeScript app that visualises how a Clash / mihomo

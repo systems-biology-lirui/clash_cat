@@ -5,6 +5,8 @@ import { formatRate } from '../../lib/encodings';
 import { siteIdentity } from '../../lib/live/presentation';
 import { ChainBuilder } from './ChainBuilder';
 import { ConfigMap } from '../config/ConfigMap';
+import { Cat } from '../Cat';
+import { CloseIcon, SiteIcon } from '../icons';
 
 const WATCH_KEY = 'meow-watched-sites';
 const EMPTY: CoreSnapshot = { time: 0, connections: [], proxies: {}, rules: [], mode: '' };
@@ -79,6 +81,7 @@ export function LivePage() {
   const { state, error } = useController();
   const [watch, setWatch] = useState(readWatchlist);
   const [input, setInput] = useState('');
+  const [pinOpen, setPinOpen] = useState(false);
   const [inputError, setInputError] = useState(false);
   const [expanded, setExpanded] = useState<PolicyId | null>(null);
   const [selected, setSelected] = useState<Highlight | null>(null);
@@ -144,75 +147,103 @@ export function LivePage() {
     }
   }
 
-  if (!onlyLocal()) return <section className="mc-card mc-stack">
-    <h1 className="mc-display mc-h2">Live Clash</h1>
-    <p>Run <code>npm run local</code> on this computer to open the local dashboard.</p>
-  </section>;
+  if (!onlyLocal()) return <>
+    <header className="mc-topbar"><h1 className="mc-display mc-title">Live Clash</h1></header>
+    <section className="mc-card mc-live-empty"><Cat fur="lilac" size={52} sleeping />
+      <h2 className="mc-display mc-h2">Open the local dashboard</h2>
+      <p>Run <code>npm run local</code> on this computer.</p>
+    </section>
+  </>;
 
   const currentMode = state?.current.mode;
   const watchedSite = !!site && watch.includes(activeHost);
   const total = state ? formatRate(map.view.totalKBps) : '—';
+  const status = error ? (state ? 'Last snapshot' : 'Disconnected') : state ? 'Connected' : 'Connecting…';
   return <>
+    <header className="mc-live-header">
+      <div>
+        <h1 className="mc-display mc-title">Live Clash</h1>
+        <div className="mc-live-status"><span className={state && !error ? 'is-connected' : ''}>{status}</span>
+          {currentMode && <span>{currentMode} mode</span>}<span>Read-only</span>
+        </div>
+      </div>
+      {state && <dl className="mc-live-metrics">
+        <div><dt>Traffic</dt><dd>{total}</dd></div>
+        <div><dt>Connections</dt><dd>{state.current.connections.length}</dd></div>
+      </dl>}
+    </header>
     <ConfigMap live view={map.view} chains={map.chains} siteChecks={checks} nodeLabels={map.nodeLabels} flight={null} selected={focus} hover={hover}
+      empty={map.entries.size === 0 ? <div className="mc-live-empty" role="status">
+        <Cat fur="grey" size={52} sleeping />
+        <h3 className="mc-display mc-h2">{error ? 'Controller unavailable' : state ? 'No active connections' : 'Waiting for Clash'}</h3>
+        {error && <p>{error}</p>}
+      </div> : undefined}
       onSelect={setSelected} onHover={setHover} onSite={selectSite}
       onGate={(id) => setSelected({ kind: 'rule', id })} onExpand={setExpanded}>
       <div className="mc-card__head">
-        <div>
-          <h1 className="mc-display mc-h2">Live Clash</h1>
-          <span className="mc-small mc-muted">
-            {error ? (state ? 'Last snapshot' : 'Disconnected') : state ? 'Connected' : 'Connecting…'}
-            {currentMode && ` · ${currentMode}`}{state && ` · ${total} · ${state.current.connections.length} connections`}
-          </span>
-        </div>
+        <h2 className="mc-display mc-h2">Routing map</h2>
         <div className="mc-card__tools">
-          <span className="mc-pill">Read-only</span>
+          <button type="button" className="mc-btn mc-btn--ghost" aria-expanded={pinOpen}
+            onClick={() => setPinOpen(!pinOpen)}>Pin website</button>
           <button type="button" className="mc-btn mc-btn--ghost" disabled={!editNodes.length} onClick={() => openChain([])}>Build chain</button>
         </div>
       </div>
-      {error && <p className="mc-config-error" role="status">{error}</p>}
-      <form className="mc-card__tools mc-replay-tools" onSubmit={(event) => {
+      {error && map.entries.size > 0 && <p className="mc-config-error" role="status">{error}</p>}
+      {pinOpen && <form className="mc-live-pin-form" onSubmit={(event) => {
         event.preventDefault();
         const host = watchedDomain(input);
         setInputError(!host);
         if (!host) return;
         if (!watch.includes(host)) updateWatch([...watch, host]);
         setInput('');
+        setPinOpen(false);
       }}>
         <label className="mc-search">
-          <input type="text" className="mc-search__input" aria-label="Website to watch" placeholder="example.com"
+          <input autoFocus type="text" className="mc-search__input" aria-label="Website to watch" placeholder="example.com"
             value={input} onChange={(event) => { setInput(event.currentTarget.value); setInputError(false); }} />
         </label>
-        <button type="submit" className="mc-btn mc-btn--primary">Pin website</button>
-        {selected && <button type="button" className="mc-btn mc-btn--ghost" onClick={() => { setSelected(null); setHover(null); }}>
-          Show all
-        </button>}
+        <button type="submit" className="mc-btn mc-btn--primary">Pin</button>
         {inputError && <span className="mc-config-error" role="alert">Enter a website domain.</span>}
-      </form>
+      </form>}
       {watch.length > 0 && <aside className="mc-live-pinned" aria-label="Pinned websites">
-        <strong className="mc-small">Pinned websites</strong>
+        <strong className="mc-small">Pinned</strong>
         <div className="mc-live-pinned__sites">
           {watch.map((host) => {
             const pinned = [...map.entries].find(([, entry]) => entry.hosts.includes(host));
-            return <button type="button" key={host} className={`mc-pill mc-live-pin${failedHosts.has(host) ? ' is-unreachable' : ''}`}
-              title={host} onClick={() => pinned && selectSite(pinned[0], host)}>
-              {failedHosts.has(host) ? '×' : '★'} {siteIdentity(host).label} <span className="mc-muted">{host}</span>
+            const identity = siteIdentity(host);
+            return <button type="button" key={host} className={`mc-live-pin${failedHosts.has(host) ? ' is-unreachable' : ''}`}
+              title={host} aria-label={`Inspect pinned ${host}`} aria-pressed={selectedHost === host && !!site}
+              onClick={() => pinned && selectSite(pinned[0], host)}>
+              <SiteIcon kind={identity.kind} color="currentColor" />{identity.label}{failedHosts.has(host) && ' ×'}
             </button>;
           })}
         </div>
       </aside>}
     </ConfigMap>
-    <section className="mc-card mc-details mc-stack" aria-label="Live details">
-      <h2 className="mc-display mc-h2">Details</h2>
+    {selected && <section className="mc-card mc-live-details mc-stack" aria-label="Live details">
+      <div className="mc-card__head"><h2 className="mc-display mc-h2">Route details</h2>
+        <button type="button" className="mc-icon-btn" aria-label="Show all routes" onClick={() => { setSelected(null); setHover(null); }}>
+          <CloseIcon />
+        </button>
+      </div>
       {site && <>
-        <strong>{site.label}</strong>
+        <div className="mc-live-site-title">
+          <span className="mc-live-site-icon"><SiteIcon kind={siteIdentity(activeHost).kind} color="currentColor" size={21} /></span>
+          <div><strong className="mc-display mc-h2">{site.label}</strong>
+            <div className="mc-muted mc-small">{activeHost}</div>
+          </div>
+        </div>
         {site.hosts.length > 1 ? <label className="mc-stack">
           <span className="mc-small">Host</span>
           <select className="mc-select" aria-label="Exact host" value={activeHost} onChange={(event) => setSelectedHost(event.currentTarget.value)}>
             {site.hosts.map((host) => <option key={host}>{host}</option>)}
           </select>
-        </label> : <span className="mc-small mc-muted">{activeHost}</span>}
+        </label> : null}
         <span>{site.active ? `${error ? 'Last seen' : 'Active'} · ${formatRate(site.rate)}` : 'No active connection'}</span>
-        {!!site.path.length && <span>{site.active && !error ? 'Observed route' : 'Last observed route'} · {site.path.join(' → ')}</span>}
+        {!!site.path.length && <div className="mc-stack mc-stack--sm">
+          <strong className="mc-small mc-muted">{site.active && !error ? 'Observed route' : 'Last observed route'}</strong>
+          <ol className="mc-live-chain">{site.path.map((name, i) => <li key={i}>{name}</li>)}</ol>
+        </div>}
         {site.rule ? <span>Rule #{site.rule.num} · {[site.rule.type, site.rule.value].filter(Boolean).join(' · ')}</span>
           : site.path.length > 0 && <span>{site.reported ? `Reported rule · ${site.reported} · Number unknown` : 'Rule unknown'}</span>}
         {checks[activeHost] && <span role="status">{statusText[checks[activeHost]]}</span>}
@@ -228,11 +259,13 @@ export function LivePage() {
       </>}
       {!site && (selectedPolicy || detailNode) && <strong>{selectedPolicy
         ? `${selectedPolicy.name} · ${selectedPolicy.node.name}` : detailNode?.name}</strong>}
-      {!!hops.length && <><strong>Dialer chain</strong><ol className="mc-live-chain" aria-label="Dialer chain">
+      {!!hops.length && <><strong className="mc-small mc-muted">Dialer chain</strong><ol className="mc-live-chain" aria-label="Dialer chain">
         {[...hops].reverse().map((hop, i) => <li key={i}>
-          {hop.leaf && hop.leaf !== hop.name ? `${hop.leaf} (${hop.name})` : hop.name} · {hop.kind}
+          {hop.fur && <Cat mini fur={hop.fur} size={24} />}
+          <span>{hop.leaf && hop.leaf !== hop.name ? `${hop.leaf} (${hop.name})` : hop.name}
+            <small>{i ? 'Relay' : 'Entry'} · {hop.kind}</small></span>
         </li>)}
-        {selectedPolicy && <li>{selectedPolicy.node.name} · Exit</li>}
+        {selectedPolicy && <li><Cat mini fur={selectedPolicy.node.fur} size={24} /><span>{selectedPolicy.node.name}<small>Exit</small></span></li>}
       </ol></>}
       {!!seed.length && <button type="button" className="mc-btn mc-btn--ghost" onClick={() => openChain(seed)}>
         {hops.length ? 'Edit chain draft' : 'Start chain here'}
@@ -241,8 +274,8 @@ export function LivePage() {
         {gate.rules.map((rule) => <li key={rule.num}>{rule.type === 'UNREPORTED' ? 'Clash did not report a matching rule number.'
           : `#${rule.num} ${rule.type} ${rule.value} → ${rule.target}`}</li>)}
       </ol>}
-      {!selected && <span className="mc-small mc-muted">Select a website, cat or rule.</span>}
-    </section>
+      {!site && !gate && !selectedPolicy && !detailNode && <p className="mc-muted">This route is no longer active.</p>}
+    </section>}
     {chainDraft && <div ref={chainBuilder}>
       <ChainBuilder key={JSON.stringify(chainDraft)} nodes={editNodes} initial={chainDraft} onClose={() => setChainDraft(null)} />
     </div>}

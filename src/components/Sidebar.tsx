@@ -8,10 +8,6 @@ const NAV: Array<{ id: NavId; label: string; color: string }> = [
   { id: 'routing', label: 'Routing', color: ACCENTS.lilac.main },
   { id: 'live', label: 'Live', color: ACCENTS.green.main },
   { id: 'config', label: 'Config', color: ACCENTS.violet.main },
-  { id: 'proxies', label: 'Proxies', color: ACCENTS.green.main },
-  { id: 'rules', label: 'Rules', color: ACCENTS.orange.main },
-  { id: 'logs', label: 'Logs', color: ACCENTS.pink.main },
-  { id: 'settings', label: 'Settings', color: ACCENTS.violet.main },
 ];
 
 interface Props {
@@ -19,7 +15,7 @@ interface Props {
   onNav: (nav: NavId) => void;
 }
 
-/** Routing and Config have pages; the other items are placeholders. */
+/** Only destinations with a working page appear in navigation. */
 export function Sidebar({ nav, onNav }: Props) {
   return (
     <nav aria-label="Main" className="mc-sidebar">

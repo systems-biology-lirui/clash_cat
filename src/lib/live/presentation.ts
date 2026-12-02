@@ -1,5 +1,6 @@
 import { stringify } from 'yaml';
 import { registrableDomain } from '../config/replay';
+import type { SiteKind } from '../../types';
 
 const services: Record<string, string> = {
   'chatgpt.com': 'ChatGPT', 'openai.com': 'OpenAI', 'anthropic.com': 'Anthropic', 'claude.ai': 'Claude',
@@ -12,8 +13,16 @@ const services: Record<string, string> = {
 export function siteIdentity(host: string) {
   const address = host.includes(':') || /^\d+(\.\d+){3}$/.test(host);
   const key = address ? host : registrableDomain(host);
-  return { key, label: address ? `IP · ${host}` : services[key] ?? key };
+  const label = services[key];
+  const kind: SiteKind = serviceIcons[label] ?? 'web';
+  return { key, label: address ? `IP · ${host}` : label ?? key, kind };
 }
+
+const serviceIcons: Record<string, SiteKind> = {
+  ChatGPT: 'ai', OpenAI: 'ai', Anthropic: 'ai', Claude: 'ai',
+  GitHub: 'code', 'GitHub Assets': 'code', YouTube: 'video', 'YouTube Video': 'video',
+  Bilibili: 'video', QQ: 'chat', Notion: 'paper',
+};
 
 const regions: readonly [RegExp, string][] = [
   [/香港|🇭🇰|\bHK\b/i, 'Hong Kong'], [/台湾|🇹🇼|\bTW\b/i, 'Taiwan'], [/日本|东京|大阪|🇯🇵|\bJP\b/i, 'Japan'],

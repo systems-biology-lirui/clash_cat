@@ -108,7 +108,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
             {route?.watched && <span className="mc-live-star" title="Watched" aria-hidden="true">★</span>}
             {statusLabel && <span className="mc-live-check" title={statusLabel} aria-hidden="true">{status === 'unreachable' ? '×' : '✓'}</span>}
             {policy.config && route?.configMark && !statusLabel && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
-            {(!policy.config || view.replay) && item.kind !== 'less' && (view.replay || item.width > 0) && <span className="mc-site__rate">{view.replay && item.kbps === 0 ? '0 B' : formatRate(item.kbps)}</span>}
+            {(!policy.config || view.replay) && item.kind !== 'less' && (view.replay || item.width > 0) && <span className="mc-site__rate">{view.replay && item.kbps === 0 ? '0 B/s' : formatRate(item.kbps)}</span>}
           </button>
         );
       })}

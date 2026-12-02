@@ -182,7 +182,8 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     config.rules.push(unreported);
   }
   const data = configView(config, { hosts: [], expanded, live: true, replaySites: [...entries].map(([id, entry]) => ({
-    id, label: entry.host, displayLabel: entry.label, watched: favorites.has(entry.host), failed: entry.failed, total: entry.rate,
+    id, label: entry.host, displayLabel: entry.label, kind: siteIdentity(entry.host).kind,
+    watched: favorites.has(entry.host), failed: entry.failed, total: entry.rate,
     outcome: { target: entry.target, rule: entry.rule ?? (entry.target && config.rules.includes(unreported) ? unreported : null),
       result: entry.rule ? 'match' : 'unknown', earlier: [] },
   })) });

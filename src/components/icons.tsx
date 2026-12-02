@@ -49,6 +49,7 @@ export function SignalBars({ ms, bars }: { ms?: number; bars?: 1 | 2 | 3 }) {
 }
 
 const SITE_ICONS: Record<SiteKind | 'more' | 'less', string> = {
+  web: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z',
   ai: 'M12 3v4M12 17v4M3 12h4M17 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M6.5 17.5L9 15M15 9l2.5-2.5',
   code: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
   paper: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',

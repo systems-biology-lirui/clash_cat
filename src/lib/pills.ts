@@ -6,10 +6,11 @@ interface PillLayout {
   expanded: PolicyId | null;
   baseHeight: number;
   staticWidth?: number;
+  spacing?: number;
 }
 
 /** Lay out the visible sites and bundles, shared by the demo and the static config map. */
-export function layoutPills(policies: PolicyView[], { expanded, baseHeight, staticWidth }: PillLayout) {
+export function layoutPills(policies: PolicyView[], { expanded, baseHeight, staticWidth, spacing = MAP.siteSpacing }: PillLayout) {
   // Pills: per policy, the busiest websites, then "+N more" (or "Show less" when open).
   const items: PillItem[] = [];
   /** Where each pill would like to sit (same index as `items`). */
@@ -65,13 +66,13 @@ export function layoutPills(policies: PolicyView[], { expanded, baseHeight, stat
     // Centre each policy's pills on its cat …
     group.forEach((item, k) => {
       items.push(item);
-      wants.push(policy.y + (k - (group.length - 1) / 2) * MAP.siteSpacing);
+      wants.push(policy.y + (k - (group.length - 1) / 2) * spacing);
     });
   }
 
   // … then push them apart so they never overlap (top to bottom) …
   const gapBefore = (i: number) =>
-    items[i]?.policy === items[i - 1]?.policy ? MAP.siteSpacing : MAP.siteSpacing + MAP.siteGroupGap;
+    items[i]?.policy === items[i - 1]?.policy ? spacing : spacing + MAP.siteGroupGap;
   items.forEach((item, i) => {
     const want = wants[i] ?? item.y;
     const prev = items[i - 1];

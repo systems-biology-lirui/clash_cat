@@ -251,6 +251,12 @@ a check produces a result. A failed check keeps the last observed path and highl
 website and its exit. Rules without a matched controller rule number have a separate unknown
 gate. Live shortens names on the map and keeps original labels in Details.
 
+The Live canvas fits the occupied lanes. Source, rule gates, proxy path and websites
+share one reading direction. Up to six gates are shown, including the overflow gate.
+Within each lane, watched or failed sites come first, then services with a recognised icon.
+Sites in each tier keep a stable order while rates change. Each visible rate sits beside
+its website. Pinning and chain drafting open on demand.
+
 ### Modes
 
 | Mode | Map | Rules card |

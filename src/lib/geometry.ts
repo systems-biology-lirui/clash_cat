@@ -1,4 +1,5 @@
 import { DIRECT_ID } from '../data/demo';
+import type { RoutingView } from './derive';
 import type { PolicyId, Point, ProxyGroup } from '../types';
 
 /**
@@ -78,6 +79,8 @@ export const CONFIG_MAP = {
   inlineLane: 98,
   dialerX: 596,
   maxGates: 14,
+  liveGates: 6,
+  liveSiteSpacing: 50,
   maxMembers: 6,
   band: 3,
   gate: { height: 44, gap: 4 },
@@ -103,19 +106,40 @@ export interface PolicyLayout {
   baseHeight: number;
 }
 
-export function configPolicyLayout(policies: Array<{ id: PolicyId; basket: boolean }>) {
+export function configPolicyLayout(policies: Array<{ id: PolicyId; basket: boolean }>, centered = false) {
   const compact = policies.filter((policy) => policy.basket).length > 5;
   const basketHeight = compact ? CONFIG_MAP.compactHeight : MAP.basketHeight;
   const basketStep = compact ? CONFIG_MAP.compactStep : MAP.basketStep;
   const basketTop: Record<PolicyId, number> = {};
   const anchor: Record<PolicyId, number> = {};
-  let top = MAP.basketFirstTop;
+  const lanesHeight = policies.reduce((sum, policy) => sum + (policy.basket ? basketStep : CONFIG_MAP.inlineLane), 0);
+  let top = centered ? Math.max(MAP.basketFirstTop, MAP.centerY - lanesHeight / 2) : MAP.basketFirstTop;
   for (const policy of policies) {
     if (policy.basket) basketTop[policy.id] = top;
     anchor[policy.id] = top + (policy.basket ? basketHeight - (compact ? 44 : 62) : CONFIG_MAP.inlineLane / 2);
     top += policy.basket ? basketStep : CONFIG_MAP.inlineLane;
   }
   return { basketTop, anchor, baseHeight: Math.max(MAP.minHeight, top + 28), basketHeight };
+}
+
+/** Trim unused canvas above and below a live graph, in the same coordinates as its bands. */
+export function liveBounds(view: Pick<RoutingView, 'policies' | 'gates' | 'items'>) {
+  let top = MAP.centerY - 60;
+  let bottom = MAP.centerY + 66;
+  for (const policy of view.policies) {
+    if (policy.config?.kind === 'hidden') continue;
+    top = Math.min(top, policy.basketTop ?? policy.y - 64);
+    bottom = Math.max(bottom, policy.basketTop === null ? policy.y + 40 : policy.basketTop + (policy.config?.height ?? MAP.basketHeight));
+  }
+  for (const gate of view.gates) {
+    top = Math.min(top, gate.y - gate.height / 2);
+    bottom = Math.max(bottom, gate.y + gate.height / 2);
+  }
+  for (const item of view.items) {
+    top = Math.min(top, item.y - MAP.siteHeight / 2);
+    bottom = Math.max(bottom, item.y + MAP.siteHeight / 2);
+  }
+  return { top: top - 18, height: bottom - top + 36 };
 }
 
 /** Baskets stack from the top; the DIRECT cat sits below the last basket. */

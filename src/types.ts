@@ -27,7 +27,7 @@ export interface ProxyGroup {
 export type PolicyId = string;
 
 /** What kind of website it is. Only picks the icon on the pill. */
-export type SiteKind = 'ai' | 'code' | 'paper' | 'video' | 'music' | 'chat' | 'shop';
+export type SiteKind = 'ai' | 'code' | 'paper' | 'video' | 'music' | 'chat' | 'shop' | 'web';
 
 /** A website (destination host) that the user is visiting. */
 export interface Site {

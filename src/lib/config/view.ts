@@ -89,7 +89,8 @@ function gateLabel(rules: ConfigRule[]) {
   if (type === 'MATCH' || type === 'FINAL') return 'the rest';
   if (count === 1 && (type === 'GEOSITE' || type === 'GEOIP')) return `${type.toLowerCase()}:${first?.value ?? ''}`;
   if (count === 1 && type === 'RULE-SET') return first?.value || 'rule-set';
-  const label = shortTypes.get(type) ?? type.toLowerCase();
+  const canonical = type.replace(/([a-z])([A-Z])/g, '$1-$2').toUpperCase();
+  const label = shortTypes.get(canonical) ?? type.toLowerCase();
   return count > 1 ? `${label} ×${count}` : label;
 }
 
@@ -127,6 +128,7 @@ interface ReplaySite {
   total: number;
   watched?: boolean;
   displayLabel?: string;
+  kind?: SiteKind;
   failed?: boolean;
 }
 
@@ -147,8 +149,10 @@ export function configView(config: ConfigModel, options: {
   }
   const blocks = configBlocks(config.rules).filter((block) => !replay || block.rules.some((rule) => trafficByRule.has(rule.num)));
   const traffic = (block: typeof blocks[number]) => block.rules.reduce((total, rule) => total + (trafficByRule.get(rule.num) ?? 0), 0);
-  const limit = CONFIG_MAP.maxGates;
+  const limit = options.live ? CONFIG_MAP.liveGates : CONFIG_MAP.maxGates;
   const ranked = replay ? [...blocks].sort((a, b) => traffic(b) - traffic(a)) : blocks;
+  // Keep the unknown gate distinct even when its last connection is idle.
+  if (options.live) ranked.sort((a, b) => Number(b.rules[0]?.type === 'UNREPORTED') - Number(a.rules[0]?.type === 'UNREPORTED'));
   const kept = new Set(ranked.slice(0, blocks.length > limit ? limit - 1 : limit));
   const overflow = blocks.filter((block) => !kept.has(block));
   const visible = blocks.filter((block) => kept.has(block));
@@ -161,7 +165,7 @@ export function configView(config: ConfigModel, options: {
   const blockByRule = new Map(gateSources.flatMap((block) => block.rules.map((rule) => [rule.num, block.id] as const)));
 
   const evaluator = domainEvaluator(config);
-  const hosts = replay ? new Map(replay.map(({ id }) => [id, 'code' as const]))
+  const hosts = replay ? new Map(replay.map(({ id, kind }) => [id, kind ?? 'code']))
     : new Map([...samples, ...options.hosts.map((host) => [host, 'code'] as const)]);
   const outcomes = new Map([...hosts.keys()].map((host) => [host, replayById.get(host)?.outcome ?? evaluator.route(host)]));
   const replayTargets = new Set([...outcomes.values()].map((outcome) => outcome.target));
@@ -174,7 +178,7 @@ export function configView(config: ConfigModel, options: {
     const sub = rule.type === 'SUB-RULE';
     declarations.set(id, { id, name: rule.target, basket: !sub && index.groups.has(rule.target), sub });
   }
-  if (options.live) for (const key of replayTargets) {
+  if (options.live) for (const key of [...replayTargets].sort()) {
     if (!key || declarations.has(policyId(key))) continue;
     declarations.set(policyId(key), { id: policyId(key), name: key, basket: index.groups.has(key), sub: false });
   }
@@ -183,7 +187,7 @@ export function configView(config: ConfigModel, options: {
   if ([...outcomes.values()].some((route) => !route.target)) {
     declarations.set(unknownId, { id: unknownId, name: UNKNOWN, basket: false, sub: false });
   }
-  const layout = configPolicyLayout([...declarations.values()]);
+  const layout = configPolicyLayout([...declarations.values()], options.live);
   const policies: PolicyView[] = [...declarations.values()].map(({ id, name, basket, sub }) => {
     const group = basket ? index.groups.get(name) : undefined;
     const pick = sub || global ? null : configuredPick(name, index);
@@ -242,12 +246,20 @@ export function configView(config: ConfigModel, options: {
     routes.push(route);
     policy.routes.push(route);
   }
-  if (replay) for (const policy of policies) policy.routes.sort((a, b) => Number(!!(b.watched || b.failed)) - Number(!!(a.watched || a.failed)) || b.site.baseKBps - a.site.baseKBps);
+  if (replay) for (const policy of policies) {
+    policy.routes.sort((a, b) => {
+      const priority = Number(!!(b.watched || b.failed)) - Number(!!(a.watched || a.failed));
+      if (priority) return priority;
+      if (!options.live) return b.site.baseKBps - a.site.baseKBps;
+      return Number(a.site.kind === 'web') - Number(b.site.kind === 'web') || a.site.id.localeCompare(b.site.id);
+    });
+  }
   const revealed = routes.find((route) => route.site.id === options.reveal)?.policy;
   const { height, gap } = CONFIG_MAP.gate;
   const baseHeight = Math.max(layout.baseHeight, gateSources.length * (height + gap) + 16);
   const { items, mapHeight } = layoutPills(policies, {
     expanded: revealed ?? options.expanded, baseHeight, staticWidth: CONFIG_MAP.band,
+    spacing: options.live ? CONFIG_MAP.liveSiteSpacing : MAP.siteSpacing,
   });
   for (const item of items) {
     if (item.kind === 'bundle' && item.hidden.every((route) => route.width === 0)) item.width = 0;
@@ -261,8 +273,12 @@ export function configView(config: ConfigModel, options: {
     const gRoutes = routes.filter((route) => route.match?.rule.id === block.id);
     const targets = block.extra ? [...new Set(gRoutes.map((route) => route.policy))] : [block.key];
     const missing = first.type === 'UNREPORTED';
-    const range = missing ? '?' : first.num === last.num ? `#${first.num}` : `#${first.num}–${last.num}`;
-    const label = block.extra ? `+${overflow.length} ${replay ? 'quiet rules' : 'more'}` : missing ? 'Rule unknown' : pass(block.target) ? 'pass' : gateLabel(block.rules);
+    let range = missing ? '?' : first.num === last.num ? `#${first.num}` : `#${first.num}–${last.num}`;
+    let label = missing ? 'Rule unknown' : pass(block.target) ? 'pass' : gateLabel(block.rules);
+    if (block.extra) {
+      if (options.live) range = `+${overflow.length}`;
+      label = options.live ? 'Rule blocks' : `+${overflow.length} ${replay ? 'quiet rules' : 'more'}`;
+    }
     return [{
       rule, index: first.num - 1, y: centers[i] ?? MAP.centerY, height,
       width: CONFIG_MAP.band, routes: gRoutes, yFan: MAP.centerY, yIn: policyById[block.key]?.y ?? MAP.centerY,

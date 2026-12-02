@@ -16,6 +16,16 @@ describe('recording parser', () => {
     expect(JSON.stringify(recording)).not.toContain('FAKE-PRIVATE-NOTE');
   });
 
+  it('loads two valid samples and reports one skipped sample', () => {
+    const mixed = parseRecording(JSON.stringify({ ...recording, samples: [
+      { t: 0, host: 'WWW.EXAMPLE.COM', down: 2, up: 0 },
+      { t: 1, host: 'bad.example.com', down: 2, up: 0 },
+      { t: 5, host: 'good.example.com', down: 2, up: 0 },
+    ] }));
+    expect(mixed.skipped).toBe(1);
+    expect(mixed.samples.map(({ host }) => host)).toEqual(['www.example.com', 'good.example.com']);
+  });
+
   it.each([1700000000, '2026-01-01T00:00:00Z', '5', 0.5])('rejects invalid relative time %j', (t) => {
     const sample = { ...recording.samples[0], t };
     expect(() => parseRecording(JSON.stringify({ ...recording, samples: [sample] })))

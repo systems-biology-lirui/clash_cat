@@ -50,12 +50,15 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
           {chains && [...chains].map(([id, hops]) => {
             const first = hops[0];
             const target = view.policyById[id];
-            if (!first || !target || target.kbps <= 0) return null;
-            const incoming = view.gates.find((gate) => gate.branches?.some((branch) => branch.target === id && branch.width > 0));
+            if (!first || !target || (view.replay && target.kbps <= 0)) return null;
+            const incoming = view.gates.find((gate) => view.replay
+              ? gate.branches?.some((branch) => branch.target === id && branch.width > 0)
+              : gate.config?.targets.includes(id) && gate.routes.some((route) => route.policy === id));
             const branch = incoming?.branches?.find((branch) => branch.target === id);
             const y = dialerPosition(incoming?.y, branch?.y ?? target.y, target.config?.catSize);
+            const label = `via ${first.name}${first.auto ? ' (auto)' : ''}`;
             return <span key={id} className={`mc-replay-hop${first.auto || !first.fur ? ' is-automatic' : ''}`}
-              style={{ left: CONFIG_MAP.dialerX, top: y }} title={`Via ${first.name}`}>
+              style={{ left: CONFIG_MAP.dialerX, top: y }} role="img" title={label} aria-label={label}>
               {first.fur ? <Cat fur={first.fur} size={24} mini /> : '?'}
             </span>;
           })}
@@ -74,8 +77,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
           <RuleGates view={view} lit={lit} isRule={isRule} onHover={onHover} onUnhover={leave} onSelect={onGate} />
           <PolicyCats view={view} lit={lit} focus={focus} isRule={isRule} dragging={false} dropTarget={null}
             onToggle={(id) => onSelect({ kind: 'node', id })} onInspectPolicy={(id) => onSelect({ kind: 'group', id })}
-            onHover={onHover} onUnhover={leave}
-            viaByPolicy={chains && new Map([...chains].map(([id, hops]) => [id, hops[0]?.name]))} />
+            onHover={onHover} onUnhover={leave} />
           <MemberHeads view={view} onInspect={onSelect} />
           <SitePills view={view} lit={lit} focus={focus} isRule={false} draggedSiteId={null}
             handlers={{ onSiteClick: onSite, onExpand, onHover, onUnhover: leave }} />
@@ -86,6 +88,8 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
         <span className="mc-legend__item">Dotted = reject</span>
         <span className="mc-legend__item">≈ Likely match</span>
         <span className="mc-legend__item">? Uncertain route</span>
+        {chains && [...chains.values()].some((hops) => hops.length > 0) &&
+          <span className="mc-legend__item">Small cat before a cat = goes through it first</span>}
         {view.replay && <span className="mc-legend__item">Speed: not recorded</span>}
       </div>
     </section>

@@ -1664,16 +1664,5 @@ button {
   background: var(--mc-card);
   color: var(--mc-ink);
   font-weight: 800;
-  pointer-events: none;
 }
 .mc-replay-hop.is-automatic { border-style: dashed; }
-.mc-replay-via {
-  position: absolute;
-  top: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}

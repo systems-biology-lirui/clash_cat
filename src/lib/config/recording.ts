@@ -10,6 +10,7 @@ export interface Recording {
   version: 1;
   bucketSeconds: number;
   samples: RecordingSample[];
+  skipped: number;
 }
 
 const hostname = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -30,16 +31,18 @@ export function parseRecording(text: string): Recording {
     if (format !== 'meow-clash-recording' || version !== 1 || !nonnegative(bucketSeconds) ||
         !Number.isInteger(bucketSeconds) || bucketSeconds < 1 || bucketSeconds > latestRelativeTime ||
         !Array.isArray(samples) || samples.length === 0) throw new Error('Invalid header');
-    const allowed = samples.map((sample): RecordingSample => {
-      const { t, host, down, up } = record(sample);
+    const allowed: RecordingSample[] = [];
+    for (const sample of samples) {
+      if (typeof sample !== 'object' || sample === null || Array.isArray(sample)) continue;
+      const { t, host: rawHost, down, up } = record(sample);
+      const host = typeof rawHost === 'string' ? rawHost.toLowerCase() : '';
       if (!nonnegative(t) || !Number.isInteger(t) || t >= latestRelativeTime || t % bucketSeconds !== 0 ||
-          typeof host !== 'string' || host.length > 253 || !hostname.test(host) || /\.\d+$/.test(host) ||
-          !nonnegative(down) || !nonnegative(up) || !Number.isSafeInteger(Math.ceil(down + up))) {
-        throw new Error('Invalid sample');
-      }
-      return { t, host, down, up };
-    });
-    return { format, version, bucketSeconds, samples: allowed };
+          host.length > 253 || !hostname.test(host) || /\.\d+$/.test(host) ||
+          !nonnegative(down) || !nonnegative(up) || !Number.isSafeInteger(Math.ceil(down + up))) continue;
+      allowed.push({ t, host, down, up });
+    }
+    if (allowed.length === 0) throw new Error('No valid samples');
+    return { format, version, bucketSeconds, samples: allowed, skipped: samples.length - allowed.length };
   } catch {
     throw new Error('Could not read this traffic recording.');
   }

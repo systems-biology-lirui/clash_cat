@@ -43,14 +43,16 @@ files, parsed in memory, no network.
   starts at `t`.
 - A host with no sample in a bucket has 0 B in that bucket.
 - **Allowlist:** keep only `format`, `version`, `bucketSeconds` and `samples[].{t, host, down, up}`.
-  Drop everything else (absolute times, IPs, URLs, paths, process names, notes). Show a friendly
-  one-line error for anything else.
+  Drop other fields (absolute times, IPs, URLs, paths, process names, notes). Lowercase host names
+  and skip malformed samples. Report the skipped count. Reject invalid headers and recordings
+  with no valid samples.
 - Traffic in KB/s for the encodings = `(down + up) / 1024`.
 
 ## Map in replay mode
 
 - **Loading:** after a YAML is loaded, the Config page offers "Add recording" (Choose file) and
-  "Try sample recording". Replay mode starts when both files are loaded. "Close" clears both.
+  "Try sample recording". After a recording loads, show its name, duration and a "Change" button.
+  "Close" clears both files.
 - **Gates:** the baseline rule blocks, filtered to blocks that catch any host **anywhere in the
   recording**. Compute this once and keep it fixed for the whole playback, in rule order.
   - A block with no traffic at time *t* stays in place at 0.5 opacity, with no band.
@@ -73,7 +75,7 @@ files, parsed in memory, no network.
   of the front cat (around x = 596, centred on the band), so kittens pass through it.
   - Dashed ring when the hop is an automatic pick; a `?` chip when it can't be resolved (provider,
     missing name, loop).
-  - A small `mc-pill` `via <name>` under the front cat's tag.
+  - The entry chip identifies the hop in its tooltip and accessible name. Static Config shows it too.
   - Details shows the full chain with types. The map shows the first hop only; Details adds
     `+N hops`. Stop at loops (`loop` in Details).
 - **Timeline** in the map card head: play/pause (`mc-btn`), a scrubber (`<input type="range">` with
@@ -114,7 +116,7 @@ Making recordings, live mode, latency, editing the config, saving anything.
   finds nothing new.
 - [x] `npm run preview:html` was run and committed. Replay works from `preview/index.html` with
   both sample files, with zero network requests.
-- [x] The demo Routing page and the static Config view (no recording) look unchanged.
+- [x] The demo Routing page looks unchanged. The static Config map also shows the dialer entry chip.
 - [x] DESIGN.md: a short "Config replay" section (recorded vs estimated). ASSETS.md: the new
   pieces (entry chip, via pill, timeline).
 

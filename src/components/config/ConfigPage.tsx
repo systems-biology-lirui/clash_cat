@@ -3,7 +3,7 @@ import sampleRecording from '../../../fixtures/sample-recording.json?raw';
 import sample from '../../../fixtures/sample-config.yaml?raw';
 import { MAP } from '../../lib/geometry';
 import { parseRecording } from '../../lib/config/recording';
-import { prepareReplay, replayRate } from '../../lib/config/replay';
+import { dialerChain, prepareReplay, replayRate } from '../../lib/config/replay';
 import { domainName } from '../../lib/config/evaluate';
 import { parseConfig, type ConfigModel } from '../../lib/config/parse';
 import { configView } from '../../lib/config/view';
@@ -13,7 +13,7 @@ import { cx } from '../cx';
 import { SearchIcon } from '../icons';
 import { ConfigDetails } from './ConfigDetails';
 import { ConfigMap } from './ConfigMap';
-import { ReplayTimeline } from './ReplayTimeline';
+import { ReplayTimeline, replayTime } from './ReplayTimeline';
 
 const PAGE_SIZE = 24;
 const MAX_TESTED = 12;
@@ -83,12 +83,20 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const rulePanel = useRef<HTMLElement>(null);
-  const [replay, setReplay] = useState<ReturnType<typeof prepareReplay> | null>(null);
+  const [loaded, setLoaded] = useState<{
+    name: string;
+    replay: ReturnType<typeof prepareReplay>;
+    skipped: number;
+    request: number;
+  } | null>(null);
+  const replay = loaded?.replay;
   const [bucket, setBucket] = useState(0);
   const [recordingError, setRecordingError] = useState('');
   const recordingPicker = useRef<HTMLInputElement>(null);
   const recordingRequest = useRef(0);
   const staticData = useMemo(() => configView(config, { hosts, expanded, reveal }), [config, hosts, expanded, reveal]);
+  const staticChains = useMemo(() => new Map(staticData.view.policies.map((policy) =>
+    [policy.id, dialerChain(policy.node.name, staticData.index)])), [staticData]);
   const frames = useMemo(() => replay && (expanded ? replay.frameSet(expanded) : replay.collapsed), [replay, expanded]);
   const data = frames ? frames(bucket) : staticData;
   const currentBucket = replay?.buckets.get(bucket);
@@ -96,13 +104,13 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
   const expandedHosts = replay && expanded ? data.view.policyById[expanded]?.routes.slice(MAP.maxVisibleSites)
     .flatMap((route) => replay.groupById.get(route.site.id)?.hosts ?? []) : undefined;
 
-  async function openRecording(read: () => string | Promise<string>) {
+  async function openRecording(name: string, read: () => string | Promise<string>) {
     const request = ++recordingRequest.current;
     setRecordingError('');
     try {
       const recording = parseRecording(await read());
       if (request !== recordingRequest.current) return;
-      setReplay(prepareReplay(config, recording));
+      setLoaded({ name, replay: prepareReplay(config, recording), skipped: recording.skipped, request });
       setBucket(0);
       setSelected(null);
       setHover(null);
@@ -147,7 +155,7 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
     <>
       <ConfigMap view={data.view} selected={selected} hover={hover} flight={flight}
         onSelect={select} onHover={setHover} onGate={selectGate} onSite={replay ? (id) => select({ kind: 'site', id }) : fly}
-        chains={replay?.chains}
+        chains={replay?.chains ?? staticChains}
         onExpand={(policy) => { setReveal(''); setExpanded(policy); }}>
         <div className="mc-card__head">
           <div className="mc-grow">
@@ -158,24 +166,39 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
             <span className="mc-pill">{config.mode === 'direct' ? 'All direct' : config.mode === 'global' ? 'Global · pick unknown' : 'Rule mode'}</span>
             <span className="mc-pill">Read-only</span>
             {replay && <span className="mc-pill">Paths estimated from config</span>}
+            {!!loaded?.skipped && <span className="mc-pill mc-muted">
+              {loaded.skipped} {loaded.skipped === 1 ? 'sample' : 'samples'} skipped
+            </span>}
             <button type="button" className="mc-btn mc-btn--ghost" onClick={onClose}>Close</button>
           </div>
         </div>
         <div className="mc-card__tools mc-replay-tools">
-          <button type="button" className="mc-btn mc-btn--ghost" onClick={() => recordingPicker.current?.click()}>Add recording</button>
-          <button type="button" className="mc-btn mc-btn--ghost" onClick={() => void openRecording(() => sampleRecording)}>Try sample recording</button>
+          {loaded ? (
+            <>
+              <span className="mc-small mc-muted mc-config-filename">
+                {loaded.name} · {replayTime(loaded.replay.count * loaded.replay.bucketSeconds)}
+              </span>
+              <button type="button" className="mc-btn mc-btn--ghost" onClick={() => recordingPicker.current?.click()}>Change</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="mc-btn mc-btn--ghost" onClick={() => recordingPicker.current?.click()}>Add recording</button>
+              <button type="button" className="mc-btn mc-btn--ghost"
+                onClick={() => void openRecording('sample-recording.json', () => sampleRecording)}>Try sample recording</button>
+            </>
+          )}
           <input type="file" ref={recordingPicker} accept=".json,application/json" aria-label="Traffic recording file" hidden
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
-              if (file) void openRecording(() => file.text());
+              if (file) void openRecording(file.name, () => file.text());
             }} />
           {recordingError && <p className="mc-config-error" role="alert">{recordingError}</p>}
           {replay && selected && <button type="button" className="mc-btn mc-btn--ghost"
             onClick={() => { setSelected(null); setHover(null); }}>Show all</button>}
         </div>
-        {replay && <ReplayTimeline key={recordingRequest.current} bucket={bucket} count={replay.count}
-          seconds={replay.bucketSeconds} onBucket={setBucket} />}
+        {loaded && <ReplayTimeline key={loaded.request} bucket={bucket} count={loaded.replay.count}
+          seconds={loaded.replay.bucketSeconds} onBucket={setBucket} />}
         {expandedHosts && expandedHosts.length > 0 && <ul className="mc-replay-hosts" aria-label="Expanded websites">
           {expandedHosts.map(({ host, outcome }) => <li key={host}>
             <span>{host} {outcome.rule && `· #${outcome.rule.num}`}</span>

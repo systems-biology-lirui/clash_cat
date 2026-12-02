@@ -242,8 +242,11 @@ reads files in memory. Close clears the config and recording.
 ### Live Clash
 
 The local dashboard reads the core's active connections, rules and proxy groups. Traffic
-widths follow the change in byte counters. Dialer chips follow the dial-in order from the
-entry to the exit, with lines joining consecutive nodes. Live uses the configured dialers and current group picks.
+widths follow the change in byte counters. For a resolved dialer chain, the band from the
+gate enters the first cat. Arrows connect the actual cats from entry to exit, then the
+exit fans out to its websites. A dialer group keeps a basket even when it has no separate
+website connections. Live resolves these links from configured dialers and current group picks.
+An unresolved chain keeps its inline hop indicators.
 
 Watched websites stay visible with zero traffic. An explicit HTTPS check uses the local
 proxy and adds a badge when the TLS connection fails. An idle website remains idle until

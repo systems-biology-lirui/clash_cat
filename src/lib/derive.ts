@@ -121,6 +121,9 @@ export interface PillItem {
 }
 
 export interface RoutingView {
+  /** Resolved live dialers for each exit lane, in traffic order. */
+  via?: Map<PolicyId, PolicyId[]>;
+  links?: { from: PolicyId; to: PolicyId; width: number; exits: PolicyId[] }[];
   replay?: boolean;
   unassigned?: { policy: PolicyView; width: number }[];
   /** Effective rule list: custom rules first, then base rules. */

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import type { RoutingView } from '../../lib/derive';
-import { MAP, bypassPath, bypassTrip, dialerPosition, dialerPositions, gateOutPath, gateTrip, liveBounds } from '../../lib/geometry';
+import { MAP, bypassPath, bypassTrip, dialerPosition, dialerPositions, frameTrip, gateOutPath, gateTrip, liveBounds } from '../../lib/geometry';
 import { COAT_COLORS } from '../../theme';
 import { DashedIcon, WidthIcon } from '../icons';
 import { sameHighlight } from '../../lib/highlight';
@@ -68,17 +68,14 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
                   const route = item.route;
                   const target = route?.failed && view.policyById[route.policy];
                   if (!target || target.config?.kind === 'hidden') return null;
-                  const gate = route.match && view.gates.find(({ rule }) => rule.id === route.match?.rule.id);
-                  const branch = gate && gate.branches?.find(({ target }) => target === item.policy);
-                  const trace = gate
-                    ? gateTrip(gate.yFan, gate.y, branch?.y ?? target.y, item.yOut, item.y, target.config?.catSize)
-                    : bypassTrip(target.y, item.yOut, item.y, target.config?.catSize);
+                  const gate = view.gates.find(({ rule }) => rule.id === route.match?.rule.id);
+                  const trace = frameTrip(view, item, gate);
                   return <path key={item.key} d={trace.path} />;
                 })}
               </svg>}
               {chains && [...chains].map(([id, hops]) => {
                 const target = view.policyById[id];
-                if (!hops.length || !target || (view.replay && !live && target.kbps <= 0)) return null;
+                if (!hops.length || !target || view.via?.has(id) || (view.replay && !live && target.kbps <= 0)) return null;
                 const incoming = view.gates.find((gate) => view.replay
                   ? gate.branches?.some((branch) => branch.target === id && (branch.width > 0 || live))
                   : gate.config?.targets.includes(id) && gate.routes.some((route) => route.policy === id));
@@ -135,7 +132,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
             <span className="mc-legend__item"><WidthIcon /> Traffic volume</span>
             <span className="mc-legend__item"><DashedIcon /> Direct route</span>
             {chains && [...chains.values()].some((hops) => hops.length > 0) &&
-              <span className="mc-legend__item"><Cat fur="grey" size={18} mini /> Dialer hop</span>}
+              <span className="mc-legend__item"><span aria-hidden="true">↳</span> Dialer chain</span>}
           </> : <>
             <span className="mc-legend__item">Dashed = direct</span>
             <span className="mc-legend__item">Dotted = reject</span>

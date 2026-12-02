@@ -2,7 +2,7 @@ import { shortNodeName, siteIdentity } from './presentation';
 import { domainName } from '../config/evaluate';
 import type { ConfigGroup, ConfigModel, ConfigRule } from '../config/parse';
 import { buildFrame, dialerChain } from '../config/replay';
-import { configIndex, configView } from '../config/view';
+import { configIndex, configView, policyId } from '../config/view';
 import type { PolicyId } from '../../types';
 
 export interface CoreConnection {
@@ -115,6 +115,19 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     exits.add(exit);
     lanes.set(outer, exits);
   }
+  // Include the configured entry even when it has no separate website connection.
+  const hopsByExit = new Map<string, ReturnType<typeof dialerChain>>();
+  const activeExits = new Set([...lanes.values()].flatMap(exits => [...exits]));
+  for (const exit of activeExits) {
+    const hops = dialerChain(exit, dialerConfig);
+    hopsByExit.set(exit, hops);
+    if (hops.some(hop => !hop.leaf)) continue;
+    for (const hop of hops) {
+      const exits = lanes.get(hop.name) ?? new Set<string>();
+      exits.add(hop.leaf!);
+      lanes.set(hop.name, exits);
+    }
+  }
   const aliases = new Map<string, Map<string, string>>();
   for (const [outer, exits] of lanes) {
     const original = groups.get(outer);
@@ -181,7 +194,17 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
   if (current.mode.toLowerCase() === 'rule' && [...entries.values()].some((entry) => entry.target && !entry.rule)) {
     config.rules.push(unreported);
   }
-  const data = configView(config, { hosts: [], expanded, live: true, replaySites: [...entries].map(([id, entry]) => ({
+  const via = new Map<PolicyId, PolicyId[]>();
+  const dialers = new Set<string>();
+  for (const names of aliases.values()) for (const [exit, lane] of names) {
+    const hops = hopsByExit.get(exit) ?? dialerChain(exit, dialerConfig);
+    if (!hops.length || hops.some(hop => !hop.leaf)) continue;
+    const steps = hops.map(hop => aliases.get(hop.name)?.get(hop.leaf!));
+    if (!steps.every((name): name is string => !!name)) continue;
+    steps.forEach(name => dialers.add(name));
+    via.set(policyId(lane), steps.reverse().map(policyId));
+  }
+  const data = configView(config, { hosts: [], expanded, live: true, dialers, replaySites: [...entries].map(([id, entry]) => ({
     id, label: entry.host, displayLabel: entry.label, kind: siteIdentity(entry.host).kind,
     watched: favorites.has(entry.host), failed: entry.failed, total: entry.rate,
     outcome: { target: entry.target, rule: entry.rule ?? (entry.target && config.rules.includes(unreported) ? unreported : null),
@@ -195,7 +218,7 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     nodeLabels.set(name, used ? `${label} · ${used + 1}` : label);
     labelUses.set(label, used + 1);
   }
-  const view = buildFrame(data.view, new Map([...entries].map(([id, entry]) => [id, entry.rate])));
+  const view = buildFrame({ ...data.view, via }, new Map([...entries].map(([id, entry]) => [id, entry.rate])));
   const chains = new Map(view.policies.map((policy) => [policy.id, dialerChain(policy.node.name, dialerConfig)]));
   return { ...data, view, chains, entries, nodeLabels };
 }

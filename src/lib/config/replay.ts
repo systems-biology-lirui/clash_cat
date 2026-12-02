@@ -1,5 +1,5 @@
 import { bandWidth, courierCycle, ENCODING, formatRate, kittenSize } from '../encodings';
-import { bypassTrip, gateTrip, MAP } from '../geometry';
+import { entryPolicy, frameTrip, MAP } from '../geometry';
 import type { GateView, RoutingView, SiteRoute } from '../derive';
 import type { Fur, PolicyId } from '../../types';
 import { domainEvaluator, type DomainRoute } from './evaluate';
@@ -134,22 +134,23 @@ export function buildFrame(base: RoutingView, rates: Map<string, number>): Routi
     const routes = gate.routes.map(current);
     const byTarget = new Map<PolicyId, number>();
     for (const route of routes) add(byTarget, route.policy, route.width);
-    const branches = [...byTarget].map(([target, width]) => ({ target, width, y: policyById[target].y }));
+    const branches = [...byTarget].map(([target, width]) => ({ target, width, y: entryPolicy(base, policyById[target]).y }));
     return { ...gate, routes, width: widthOf(routes), branches };
   });
   const byGate = new Map(gates.map((gate) => [gate.rule.id, gate]));
   stack(gates, MAP.centerY, (gate, y) => { gate.yFan = y; });
   for (const policy of policies) {
-    const incoming = gates.flatMap((gate) => gate.branches?.filter(({ target, width }) => target === policy.id && width > 0) ?? []);
+    const incoming = gates.flatMap((gate) => gate.branches?.filter(({ target, width }) =>
+      entryPolicy(base, policyById[target]).id === policy.id && width > 0) ?? []);
     stack(incoming, policy.y, (branch, y) => { branch.y = y; });
+  }
+  for (const policy of policies) {
     const outgoing = items.filter((item) => item.policy === policy.id && item.width > 0);
     stack(outgoing, policy.y, (item, y) => { item.yOut = y; });
     for (const item of outgoing) {
       const first = item.route ?? item.hidden.find((route) => route.width > 0);
-      const gate = first?.match && byGate.get(first.match.rule.id);
-      const entry = gate && gate.branches?.find(({ target }) => target === policy.id);
-      const trip = gate && entry ? gateTrip(gate.yFan, gate.y, entry.y, item.yOut, item.y, policy.config?.catSize)
-        : bypassTrip(policy.y, item.yOut, item.y, policy.config?.catSize);
+      const gate = first?.match ? byGate.get(first.match.rule.id) : undefined;
+      const trip = frameTrip(base, item, gate);
       const cycle = courierCycle(trip.length, 60);
       item.courier = { path: trip.path, cycle, delay: ((first?.index ?? 0) * ENCODING.trip.phaseStepSec) % cycle,
         size: kittenSize(item.kbps), node: policy.node };
@@ -157,7 +158,19 @@ export function buildFrame(base: RoutingView, rates: Map<string, number>): Routi
   }
   const unassigned = policies.filter((policy) => !base.bypass && policy.routes.some((route) => !route.match))
     .map((policy) => ({ policy, width: widthOf(policy.routes.filter((route) => !route.match)) }));
-  return { ...base, replay: true, unassigned, routes, routeBySite, policies, policyById, items, gates, totalWidth: widthOf(routes),
+  const links = new Map<string, NonNullable<RoutingView['links']>[number]>();
+  for (const [exit, hops] of base.via ?? []) {
+    const steps = [...hops, exit];
+    for (let i = 1; i < steps.length; i++) {
+      const from = steps[i - 1], to = steps[i];
+      const key = JSON.stringify([from, to]);
+      const link = links.get(key) ?? { from, to, exits: [], width: 0 };
+      link.exits.push(exit);
+      link.width += widthOf(policyById[exit].routes);
+      links.set(key, link);
+    }
+  }
+  return { ...base, links: [...links.values()], replay: true, unassigned, routes, routeBySite, policies, policyById, items, gates, totalWidth: widthOf(routes),
     totalKBps: sumRate(routes), bypass: base.bypass ? policyById[base.bypass.id] : null };
 }
 

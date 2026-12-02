@@ -138,6 +138,7 @@ export function configView(config: ConfigModel, options: {
   reveal?: string;
   replaySites?: ReplaySite[];
   live?: boolean;
+  dialers?: Set<string>;
 }) {
   const index = configIndex(config, options.live);
   const replay = options.replaySites;
@@ -169,6 +170,7 @@ export function configView(config: ConfigModel, options: {
     : new Map([...samples, ...options.hosts.map((host) => [host, 'code'] as const)]);
   const outcomes = new Map([...hosts.keys()].map((host) => [host, replayById.get(host)?.outcome ?? evaluator.route(host)]));
   const replayTargets = new Set([...outcomes.values()].map((outcome) => outcome.target));
+  for (const name of options.dialers ?? []) replayTargets.add(name);
   const direct = config.mode === 'direct';
   const global = config.mode === 'global';
   const declarations = new Map<PolicyId, { id: PolicyId; name: string; basket: boolean; sub: boolean }>();

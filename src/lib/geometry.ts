@@ -1,5 +1,5 @@
 import { DIRECT_ID } from '../data/demo';
-import type { RoutingView } from './derive';
+import type { GateView, PillItem, PolicyView, RoutingView } from './derive';
 import type { PolicyId, Point, ProxyGroup } from '../types';
 
 /**
@@ -307,6 +307,54 @@ export function hitPolicy(p: Point, layout: PolicyLayout): PolicyId | null {
   const directY = layout.anchor[DIRECT_ID];
   if (directY !== undefined && Math.hypot(p.x - MAP.catX, p.y - directY) < MAP.directDropRadius) return DIRECT_ID;
   return null;
+}
+
+/** A directional link that skirts the labels and sleeping cats on the basket rims. */
+export function dialerLeg(from: PolicyView, to: PolicyView) {
+  const edge = MAP.catX - (to.config?.catSize ?? MAP.catSize) / 2;
+  const start = MAP.catX - (from.config?.catSize ?? MAP.catSize) / 2;
+  const bend = MAP.basketLeft - 18;
+  const mid = (from.y + to.y) / 2;
+  const path = `M${start} ${from.y} C ${bend} ${from.y}, ${bend} ${from.y}, ${bend} ${mid} S ${bend} ${to.y}, ${edge} ${to.y}`;
+  const length = cubicLength({ x: start, y: from.y }, { x: bend, y: from.y }, { x: bend, y: from.y }, { x: bend, y: mid })
+    + cubicLength({ x: bend, y: mid }, { x: bend, y: to.y }, { x: bend, y: to.y }, { x: edge, y: to.y });
+  return { path, x: bend, y: mid, down: to.y > from.y, length };
+}
+
+/** Gates, failed traces and couriers all enter the same first cat. */
+export function entryPolicy(view: RoutingView, exit: PolicyView) {
+  const first = view.via?.get(exit.id)?.[0];
+  return first ? view.policyById[first] : exit;
+}
+
+export function frameTrip(view: RoutingView, item: PillItem, gate?: GateView): Trip {
+  const exit = view.policyById[item.policy];
+  const entry = entryPolicy(view, exit);
+  const branch = gate?.branches?.find(branch => branch.target === exit.id);
+  const y = branch?.y ?? entry.y;
+  const hops = view.via?.get(exit.id);
+  if (!hops?.length) return gate
+    ? gateTrip(gate.yFan, gate.y, y, item.yOut, item.y, exit.config?.catSize)
+    : bypassTrip(exit.y, item.yOut, item.y, exit.config?.catSize);
+
+  const size = entry.config?.catSize ?? MAP.catSize;
+  const prefix = gate ? [trunkPath(), fanPath(gate.yFan, gate.y), gateOutPath(gate.y, y, size)]
+    : [trunkPath(), bypassPath(entry.y, size)];
+  let length = MAP.ruleCatRight - MAP.laptopRight;
+  length += gate ? sCurve(MAP.ruleCatRight, gate.yFan, MAP.ctrl.fan, MAP.gateLeft, gate.y)
+    + MAP.gateRight - MAP.gateLeft + sCurve(MAP.gateRight, gate.y, MAP.ctrl.gate, MAP.catX - size / 2, y)
+    : sCurve(MAP.ruleCatRight, MAP.centerY, MAP.ctrl.bypass, MAP.catX - size / 2, entry.y);
+  let from = entry;
+  for (const id of [...hops.slice(1), exit.id]) {
+    const to = view.policyById[id];
+    const leg = dialerLeg(from, to);
+    prefix.push(leg.path);
+    length += leg.length;
+    from = to;
+  }
+  const end = tail(exit.y, item.yOut, item.y, exit.config?.catSize ?? MAP.catSize);
+  const path = prefix.join(' ').replace(/ M/g, ' L') + end.path;
+  return { path, length: length + end.length };
 }
 
 /** The point on an incoming cubic band where the replay hop is drawn. */

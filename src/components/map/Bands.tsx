@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { DIRECT_ID } from '../../data/demo';
 import type { PolicyView, RoutingView } from '../../lib/derive';
-import { bypassPath, fanPath, gateOutPath, HIDDEN_PATH, MAP, sitePath, trunkPath } from '../../lib/geometry';
+import { bypassPath, dialerLeg, entryPolicy, fanPath, gateOutPath, HIDDEN_PATH, MAP, sitePath, trunkPath } from '../../lib/geometry';
 import { bandOpacity, itemIsLit, routeIsLit } from '../../lib/highlight';
 import { COAT_COLORS } from '../../theme';
 import type { Highlight } from '../../types';
@@ -57,7 +57,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
       />
 
       {view.unassigned?.map(({ policy, width }) => (
-        <path key={policy.id} className="mc-band" d={bypassPath(policy.y, policy.config?.catSize)}
+        <path key={policy.id} className="mc-band" d={bypassPath(entryPolicy(view, policy).y, entryPolicy(view, policy).config?.catSize)}
           stroke={strokeFor(policy)} strokeDasharray="2 6" strokeWidth={width} opacity={0.55} />
       ))}
 
@@ -83,7 +83,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
               {gate.branches ? gate.branches.map(({ target: id, width, y }) => {
                 const target = view.policyById[id];
                 if (!target || !show) return null;
-                const d = gateOutPath(gate.y, y, target.config?.catSize);
+                const d = gateOutPath(gate.y, y, entryPolicy(view, target).config?.catSize);
                 return <path key={id} d={d} style={morph(d)} {...shared}
                   className={bandClass(target)} stroke={strokeFor(target)} strokeDasharray={dashFor(target)} strokeWidth={width} />;
               }) : gate.config ? gate.config.targets.map((id) => {
@@ -97,6 +97,24 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
           );
         })}
       </g>
+
+      {view.links?.map(link => {
+        const from = view.policyById[link.from], to = view.policyById[link.to];
+        const leg = dialerLeg(from, to);
+        const litEdge = [from, to].some(p => (lit?.kind === 'group' && lit.id === p.id) ||
+          (lit?.kind === 'node' && lit.id === p.node.id) || p.routes.some(r => routeIsLit(r, lit))) ||
+          link.exits.some(id => view.policyById[id].routes.some(r => routeIsLit(r, lit)));
+        const color = COAT_COLORS[from.node.fur];
+        return <g key={JSON.stringify([link.from, link.to])} className="mc-dialer-edge"
+          data-from={from.name} data-to={to.name} opacity={anyLit && !litEdge ? 0.32 : 1}>
+          <title>{from.name} → {to.name}</title>
+          <path d={leg.path} className="mc-band" stroke={color.band} strokeWidth={Math.max(2, link.width)} />
+          <g transform={`translate(${leg.x} ${leg.y}) rotate(${leg.down ? 0 : 180})`}>
+            <circle r="8" fill="white" stroke={color.band} />
+            <path d="M-3.5 -1.5 L0 2 L3.5 -1.5" fill="none" stroke={color.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </g>;
+      })}
 
       <g>
         {view.items.map((item) => {

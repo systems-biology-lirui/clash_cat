@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { dialerEdits, shortNodeName, siteIdentity } from './presentation';
-import { dialerPositions } from '../geometry';
+import { dialerLeg, dialerPositions } from '../geometry';
 import { liveMap, watchedDomain, type CoreSnapshot } from './model';
 
 const current: CoreSnapshot = {
@@ -41,6 +41,38 @@ describe('local dashboard', () => {
     expect(view.items.filter((pill) => pill.route?.watched).every((pill) => pill.width === 0)).toBe(true);
     expect(watchedDomain('https://EXAMPLE.COM/help')).toBe('example.com');
     expect(watchedDomain('http://127.0.0.1/')).toBe('');
+  });
+
+  it('connects named dialers to the exit even when the entry has no websites of its own', () => {
+    const previous = { ...current, time: 1000, connections: [] };
+    const { view } = liveMap(current, previous, [], null);
+    const entry = view.policyById['group:Entry pool'];
+    const middle = view.policyById['group:Middle'];
+    const exit = view.policyById['group:Proxy'];
+    expect(entry.node.name).toBe('Entry');
+    expect(entry.routes).toHaveLength(0);
+    expect(view.links?.filter(link => link.width > 0).map(link => [link.from, link.to])).toEqual([
+      [entry.id, middle.id], [middle.id, exit.id],
+    ]);
+    expect(view.gates[0].branches?.[0].y).toBe(entry.y);
+    const path = view.items[0].courier!.path;
+    for (const leg of [dialerLeg(entry, middle), dialerLeg(middle, exit)]) {
+      expect(path).toContain(leg.path.replace(/^M/, 'L'));
+    }
+  });
+
+  it('uses the FRONT selector and does not connect a different observed member to OUT', () => {
+    const base = current.connections[0];
+    const snapshot = { ...current, proxies: { ...current.proxies, FRONT: { type: 'Selector', all: ['Entry', 'Other'], now: 'Entry' },
+      OUT: { type: 'Selector', all: ['Exit'], now: 'Exit' }, Exit: { type: 'SS', 'dialer-proxy': 'FRONT' } },
+      connections: [{ ...base, chains: ['Exit', 'OUT'] }, { ...base, id: 'old', chains: ['Other', 'FRONT'] }] };
+    const { view } = liveMap(snapshot, null, [], null);
+    expect(view.links).toHaveLength(1);
+    const link = view.links![0];
+    expect(view.policyById[link.from].node.name).toBe('Entry');
+    expect(view.policyById[link.to].name).toBe('OUT');
+    const plain = { ...snapshot, proxies: { ...snapshot.proxies, Exit: { type: 'SS' } } };
+    expect(liveMap(plain, null, [], null).view.links).toEqual([]);
   });
 
   it('groups subdomains only when their observed chain and rule agree', () => {

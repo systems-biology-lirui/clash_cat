@@ -7,6 +7,7 @@ import {
   kittenSize,
   kittenSpeed,
   latencyPosition,
+  rankedBandWidths,
   signalBars,
   simulateTraffic,
 } from './encodings';
@@ -35,6 +36,21 @@ describe('encodings', () => {
     expect(kittenSize(1e9)).toBe(40);
   });
 
+  it('ranks low rates, gives ties equal widths and ignores the absolute scale', () => {
+    const rates = [0.3, 0, 0.1, 0.2, 0.3];
+    const widths = rankedBandWidths(rates);
+    expect(widths[1]).toBe(0);
+    expect(widths[2]).toBeGreaterThan(0);
+    expect(widths[3]).toBeGreaterThan(widths[2]);
+    expect(widths[0]).toBeGreaterThan(widths[3]);
+    expect(widths[4]).toBe(widths[0]);
+    expect(rankedBandWidths(rates.map(rate => rate * 10000))).toEqual(widths);
+    expect(rankedBandWidths([0, 0])).toEqual([0, 0]);
+    expect(rankedBandWidths([0.001])).toEqual([ENCODING.rankedBand.maxPx]);
+    const crowded = rankedBandWidths(Array.from({ length: 100 }, (_, i) => i + 1));
+    expect(crowded.reduce((sum, width) => sum + width, 0)).toBeCloseTo(ENCODING.rankedBand.totalPx);
+  });
+
   it('makes kittens slower on slower cats', () => {
     expect(kittenSpeed(60)).toBe(260);
     expect(kittenSpeed(8)).toBeGreaterThan(kittenSpeed(42));
@@ -57,6 +73,7 @@ describe('encodings', () => {
 
   it('formats rates', () => {
     expect(formatRate(86)).toBe('86 KB/s');
+    expect(formatRate(0.25)).toBe('256 B/s');
     expect(formatRate(2400)).toBe('2.3 MB/s');
   });
 

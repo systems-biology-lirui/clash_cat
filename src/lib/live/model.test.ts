@@ -43,6 +43,26 @@ describe('local dashboard', () => {
     expect(watchedDomain('http://127.0.0.1/')).toBe('');
   });
 
+  it('ranks a collapsed bundle by its combined rate and carries its width through the chain', () => {
+    const snapshot = { ...current, connections: [0, 1, 4, 3, 3].map((download, i) => ({
+      ...current.connections[0], id: String(i), metadata: { host: `site${i}.example` }, upload: 0, download,
+    })) };
+    const earlier = { ...snapshot, time: 2000, connections: [] };
+    const { view } = liveMap(snapshot, earlier, [], null);
+    const bundle = view.items.find(item => item.kind === 'bundle')!;
+    expect(bundle.kbps).toBe(6 / 1024);
+    expect(bundle.width).toBeGreaterThan(Math.max(...view.items.filter(item => item.route).map(item => item.width)));
+    expect(view.totalKBps).toBe(11 / 1024);
+    expect(view.totalWidth).toBeCloseTo(view.items.reduce((sum, item) => sum + item.width, 0));
+    expect(view.gates[0].width).toBeCloseTo(view.totalWidth);
+    expect(view.links?.every(link => link.width === view.totalWidth)).toBe(true);
+    const expanded = liveMap(snapshot, earlier, [], bundle.policy).view;
+    const ties = expanded.items.filter(item => item.kbps === 3 / 1024);
+    expect(ties).toHaveLength(2);
+    expect(ties[0].width).toBe(ties[1].width);
+    expect(expanded.totalKBps).toBe(view.totalKBps);
+  });
+
   it('connects named dialers to the exit even when the entry has no websites of its own', () => {
     const previous = { ...current, time: 1000, connections: [] };
     const { view } = liveMap(current, previous, [], null);

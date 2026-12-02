@@ -112,10 +112,10 @@ function stack<T extends { width: number }>(items: T[], y: number, place: (item:
   }
 }
 
-export function buildFrame(base: RoutingView, rates: Map<string, number>): RoutingView {
+export function buildFrame(base: RoutingView, rates: Map<string, number>, widths?: Map<string, number>): RoutingView {
   const routes = base.routes.map((route) => {
     const kbps = rates.get(route.site.id) ?? 0;
-    return { ...route, kbps, width: bandWidth(kbps) };
+    return { ...route, kbps, width: widths?.get(route.site.id) ?? bandWidth(kbps) };
   });
   const routeBySite = Object.fromEntries(routes.map((route) => [route.site.id, route]));
   const current = (route: SiteRoute) => routeBySite[route.site.id];

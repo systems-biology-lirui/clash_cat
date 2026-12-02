@@ -14,6 +14,8 @@ export const ENCODING = {
   latency: { fastBelowMs: 80, okUpToMs: 150, scaleMinMs: 10, scaleMaxMs: 250 },
   /** Linear: a cat's band is exactly as wide as the bands of its websites together. */
   band: { pxPerKBps: 36 / 8000, minPx: 2 },
+  /** Live ranks the visible destinations; limit their combined width to fit the map. */
+  rankedBand: { minPx: 4, maxPx: 14, totalPx: 48 },
   kitten: { minPx: 16, scalePx: 22, maxPx: 40, referenceKBps: 2800 },
   speed: { basePxPerSec: 520, halfSpeedLatencyMs: 60 },
   /**
@@ -38,6 +40,20 @@ export function bandWidth(kbps: number): number {
   if (kbps <= 0) return 0;
   const { pxPerKBps, minPx } = ENCODING.band;
   return Math.max(minPx, Math.round(kbps * pxPerKBps * 2) / 2);
+}
+
+/** One width per visible destination in the caller's original order. */
+export function rankedBandWidths(rates: number[]): number[] {
+  const levels = [...new Set(rates.filter(rate => rate > 0))].sort((a, b) => a - b);
+  const { minPx, maxPx, totalPx } = ENCODING.rankedBand;
+  const widthByRate = new Map(levels.map((rate, rank) => {
+    const position = levels.length === 1 ? 1 : rank / (levels.length - 1);
+    return [rate, minPx + position * (maxPx - minPx)];
+  }));
+  const widths = rates.map(rate => widthByRate.get(rate) ?? 0);
+  const sum = widths.reduce((a, b) => a + b, 0);
+  const scale = sum > totalPx ? totalPx / sum : 1;
+  return widths.map(width => width * scale);
 }
 
 /** Size (px) of a courier kitten carrying `kbps`. */
@@ -69,6 +85,7 @@ export function latencyPosition(ms: number): number {
 
 /** "86 KB/s" or "2.3 MB/s". */
 export function formatRate(kbps: number): string {
+  if (kbps > 0 && kbps < 1) return `${Math.max(1, Math.round(kbps * 1024))} B/s`;
   return kbps >= 1000 ? `${(kbps / 1024).toFixed(1)} MB/s` : `${Math.round(kbps)} KB/s`;
 }
 

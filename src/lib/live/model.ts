@@ -4,6 +4,8 @@ import type { ConfigGroup, ConfigModel, ConfigRule } from '../config/parse';
 import { buildFrame, dialerChain } from '../config/replay';
 import { configIndex, configView, policyId } from '../config/view';
 import type { PolicyId } from '../../types';
+import { rankedBandWidths } from '../encodings';
+import type { PillItem } from '../derive';
 
 export interface CoreConnection {
   id: string;
@@ -69,6 +71,21 @@ interface LiveEntry {
   active: boolean;
   failed: boolean;
   path: string[];
+}
+
+/** Rank what the user sees. Share a bundle's width across its actual upstream routes. */
+function liveWidths(items: PillItem[], rates: Map<string, number>) {
+  const groups = items.map(item => item.route ? [item.route] : item.hidden);
+  const totals = groups.map(routes => routes.reduce((sum, route) => sum + (rates.get(route.site.id) ?? 0), 0));
+  const widths = rankedBandWidths(totals);
+  const bySite = new Map<string, number>();
+  groups.forEach((routes, i) => {
+    for (const { site } of routes) {
+      const share = totals[i] > 0 ? (rates.get(site.id) ?? 0) / totals[i] : 0;
+      bySite.set(site.id, widths[i] * share);
+    }
+  });
+  return bySite;
 }
 
 /** mihomo appends policy selectors while unwinding the connection, so the leaf is first. */
@@ -218,7 +235,8 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     nodeLabels.set(name, used ? `${label} · ${used + 1}` : label);
     labelUses.set(label, used + 1);
   }
-  const view = buildFrame({ ...data.view, via }, new Map([...entries].map(([id, entry]) => [id, entry.rate])));
+  const rates = new Map([...entries].map(([id, entry]) => [id, entry.rate]));
+  const view = buildFrame({ ...data.view, via }, rates, liveWidths(data.view.items, rates));
   const chains = new Map(view.policies.map((policy) => [policy.id, dialerChain(policy.node.name, dialerConfig)]));
   return { ...data, view, chains, entries, nodeLabels };
 }

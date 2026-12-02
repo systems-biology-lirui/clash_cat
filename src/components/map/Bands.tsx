@@ -108,7 +108,7 @@ export function MapBands({ view, lit, isRule, draggedSiteId }: Props) {
         return <g key={JSON.stringify([link.from, link.to])} className="mc-dialer-edge"
           data-from={from.name} data-to={to.name} opacity={anyLit && !litEdge ? 0.32 : 1}>
           <title>{from.name} → {to.name}</title>
-          <path d={leg.path} className="mc-band" stroke={color.band} strokeWidth={Math.max(2, link.width)} />
+          <path d={leg.path} className="mc-band" stroke={color.band} strokeWidth={link.width || 1} />
           <g transform={`translate(${leg.x} ${leg.y}) rotate(${leg.down ? 0 : 180})`}>
             <circle r="8" fill="white" stroke={color.band} />
             <path d="M-3.5 -1.5 L0 2 L3.5 -1.5" fill="none" stroke={color.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

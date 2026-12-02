@@ -129,7 +129,7 @@ export function ConfigMap({ view, selected, hover, flight, onHover, onSelect, on
         </div>
         <div className="mc-legend">
           {live ? <>
-            <span className="mc-legend__item"><WidthIcon /> Traffic volume</span>
+            <span className="mc-legend__item"><WidthIcon /> Width by traffic rank</span>
             <span className="mc-legend__item"><DashedIcon /> Direct route</span>
             {chains && [...chains.values()].some((hops) => hops.length > 0) &&
               <span className="mc-legend__item"><span aria-hidden="true">↳</span> Dialer chain</span>}

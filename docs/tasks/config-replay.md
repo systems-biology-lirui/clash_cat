@@ -118,7 +118,7 @@ Making recordings, live mode, latency, editing the config, saving anything.
   both sample files, with zero network requests.
 - [x] The demo Routing page looks unchanged. The static Config map also shows the dialer entry chip.
 - [x] DESIGN.md: a short "Config replay" section (recorded vs estimated). ASSETS.md: the new
-  pieces (entry chip, via pill, timeline).
+  pieces (entry chip, muted "samples skipped" pill, timeline).
 
 ## When you reply
 

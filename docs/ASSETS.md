@@ -65,7 +65,7 @@ Style for new icons: 24 px `viewBox`, stroke 2 (2.5 for arrows), round caps and 
 | `mc-h2` (`--sm`, `--spaced`) | card titles (Fredoka) |
 | `mc-btn` + `--primary` / `--ghost` / `--sm` | buttons, at least 44 px tall |
 | `mc-icon-btn` | 44 px round icon button |
-| `mc-pill` (`--wicker`), `mc-tag` | small labels |
+| `mc-pill` (`--wicker`, `--muted`), `mc-tag` | small labels; `--muted` for secondary notes such as "2 samples skipped" |
 | `mc-tiles`, `mc-tile` (`--wide`) | number tiles in Details |
 | `mc-list-btn` (`--tall`, `--short`) | clickable list rows |
 | `mc-member` | group member row (52 px) with "In use" `mc-tag` |

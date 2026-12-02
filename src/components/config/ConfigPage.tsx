@@ -166,7 +166,7 @@ function ConfigWorkspace({ name, config, onClose }: { name: string; config: Conf
             <span className="mc-pill">{config.mode === 'direct' ? 'All direct' : config.mode === 'global' ? 'Global · pick unknown' : 'Rule mode'}</span>
             <span className="mc-pill">Read-only</span>
             {replay && <span className="mc-pill">Paths estimated from config</span>}
-            {!!loaded?.skipped && <span className="mc-pill mc-muted">
+            {!!loaded?.skipped && <span className="mc-pill mc-pill--muted">
               {loaded.skipped} {loaded.skipped === 1 ? 'sample' : 'samples'} skipped
             </span>}
             <button type="button" className="mc-btn mc-btn--ghost" onClick={onClose}>Close</button>

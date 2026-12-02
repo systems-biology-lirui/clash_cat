@@ -54,7 +54,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
         const draggable = isRule && !!route;
         const courier = item.courier;
 
-        const label = route ? route.site.host : isBundle ? `+${item.hidden.length} more` : 'Show less';
+        const label = route ? route.displayLabel ?? route.site.host : isBundle ? `+${item.hidden.length} more` : 'Show less';
         const aria = route
           ? route.configLabel ?? `${route.site.host}, via ${policy.name}, ${policy.node.name}`
           : isBundle
@@ -69,6 +69,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
             type="button"
             className={cx(
               'mc-site',
+              route?.displayLabel && 'mc-site--named',
               !route && 'is-bundle',
               anyLit && itemIsLit(item, lit) && 'is-lit',
               (selected || dragged) && 'is-on',
@@ -87,7 +88,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
             }}
             aria-pressed={route ? selected : undefined}
             aria-label={[aria, route?.watched && 'Watched', statusLabel].filter(Boolean).join(' · ')}
-            title={route?.configLabel}
+            title={route?.displayLabel ? `${route.displayLabel} · ${route.configLabel ?? route.site.host}` : route?.configLabel}
             onClick={() => {
               if (siteId) handlers.onSiteClick(siteId);
               else handlers.onExpand(isBundle ? item.policy : null);
@@ -106,7 +107,7 @@ export function SitePills({ view, lit, focus, isRule, draggedSiteId, handlers, c
             <span className="mc-site__host">{label}</span>
             {route?.watched && <span className="mc-live-star" title="Watched" aria-hidden="true">★</span>}
             {statusLabel && <span className="mc-live-check" title={statusLabel} aria-hidden="true">{status === 'unreachable' ? '×' : '✓'}</span>}
-            {policy.config && route?.configMark && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
+            {policy.config && route?.configMark && !statusLabel && <span className="mc-config-mark" aria-hidden="true">{route.configMark}</span>}
             {(!policy.config || view.replay) && item.kind !== 'less' && (view.replay || item.width > 0) && <span className="mc-site__rate">{view.replay && item.kbps === 0 ? '0 B' : formatRate(item.kbps)}</span>}
           </button>
         );

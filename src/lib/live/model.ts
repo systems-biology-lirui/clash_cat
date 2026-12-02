@@ -1,3 +1,4 @@
+import { shortNodeName, siteIdentity } from './presentation';
 import { domainName } from '../config/evaluate';
 import type { ConfigGroup, ConfigModel, ConfigRule } from '../config/parse';
 import { buildFrame, dialerChain } from '../config/replay';
@@ -43,7 +44,7 @@ export function watchedDomain(input: string) {
     !/\.(?:localhost|local|internal|home|lan|arpa|onion)$/.test(host) ? host : '';
 }
 
-const typeKey = (type: string) => type.replace(/[^a-z]/gi, '').toLowerCase();
+const typeKey = (type: string) => type.replace(/[^a-z0-9]/gi, '').toLowerCase();
 const groupType = (type: string) => ({
   selector: 'select', urltest: 'url-test', fallback: 'fallback', loadbalance: 'load-balance', relay: 'relay',
 })[typeKey(type)] ?? type.toLowerCase();
@@ -53,8 +54,28 @@ function group(name: string, proxy: Proxy, members: string[], selected: string):
     providers: [], filter: '', excludeFilter: '', includeProxies: false, includeProviders: false };
 }
 
+export function connectionHost(entry: CoreConnection) {
+  return entry.metadata?.host?.toLowerCase().replace(/\.$/, '') || entry.metadata?.destinationIP;
+}
+
+interface LiveEntry {
+  host: string;
+  label: string;
+  hosts: string[];
+  target: string | null;
+  rule: ConfigRule | null;
+  reported: string;
+  rate: number;
+  active: boolean;
+  failed: boolean;
+  path: string[];
+}
+
 /** mihomo appends policy selectors while unwinding the connection, so the leaf is first. */
-export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, watched: string[], expanded: PolicyId | null) {
+export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, watched: string[], expanded: PolicyId | null,
+  retained: ReadonlyMap<string, CoreConnection> = new Map(),
+  failedHosts: ReadonlySet<string> = new Set(),
+  checkedHosts: Iterable<string> = []) {
   const config: ConfigModel = {
     mode: 'rule', nodes: [], groups: [], rules: [], providers: [], ruleProviders: [],
   };
@@ -76,8 +97,16 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
     config.rules.push(entry);
   });
 
+  const activeHosts = new Set(current.connections.map(connectionHost));
+  const keptHosts = new Set([...watched, ...failedHosts, ...checkedHosts]);
+  const remembered = [...keptHosts].flatMap((host) => {
+    const entry = retained.get(host);
+    return entry && !activeHosts.has(host) ? [entry] : [];
+  });
+  const tracked = [...current.connections, ...remembered];
+  const active = new Set(current.connections);
   const lanes = new Map<string, Set<string>>();
-  for (const entry of current.connections) {
+  for (const entry of tracked) {
     const chain = entry.chains ?? [];
     const exit = chain[0];
     const outer = chain.at(-1);
@@ -114,38 +143,60 @@ export function liveMap(current: CoreSnapshot, previous: CoreSnapshot | null, wa
 
   const old = new Map(previous?.connections.map((entry) => [entry.id, entry]));
   const seconds = previous ? (current.time - previous.time) / 1000 : 0;
-  const entries = new Map<string, { host: string; target: string | null; rule: ConfigRule | null; rate: number; active: boolean; path: string[] }>();
+  const entries = new Map<string, LiveEntry>();
   const seen = new Set<string>();
-  for (const entry of current.connections) {
-    const host = entry.metadata?.host?.toLowerCase() || entry.metadata?.destinationIP;
+  const favorites = new Set(watched);
+  const unreported: ConfigRule = { num: config.rules.length + 1, type: 'UNREPORTED', value: '', target: '', options: [] };
+  for (const entry of tracked) {
+    const host = connectionHost(entry);
     if (!host) continue;
     const chain = entry.chains ?? [];
     const exit = chain[0] ?? '';
     const outer = chain.at(-1) ?? '';
     const target = aliases.get(outer)?.get(exit) ?? null;
-    const rule = ruleIndex.get(ruleKey(outer, entry.rule ?? '', entry.rulePayload ?? '')) ?? null;
+    const rule = [...chain].reverse().map((name) => ruleIndex.get(ruleKey(name, entry.rule ?? '', entry.rulePayload ?? '')))
+      .find((candidate) => candidate !== undefined) ?? null;
+    const isActive = active.has(entry);
     const earlier = old.get(entry.id);
-    const rate = previous && seconds > 0
+    const rate = isActive && previous && seconds > 0
       ? (Math.max(0, entry.download - (earlier?.download ?? 0)) + Math.max(0, entry.upload - (earlier?.upload ?? 0))) / (1024 * seconds)
       : 0;
-    const id = JSON.stringify([host, target, rule?.num ?? null]);
+    const reported = [entry.rule, entry.rulePayload].filter(Boolean).join(' · ');
+    const display = siteIdentity(host);
+    const separate = favorites.has(host) || failedHosts.has(host);
+    const id = JSON.stringify([separate ? host : display.key, chain, rule?.num ?? reported, separate]);
     const item = entries.get(id);
-    if (item) item.rate += Number.isFinite(rate) ? rate : 0;
-    else entries.set(id, { host, target, rule, rate: Number.isFinite(rate) ? rate : 0, active: true, path: [...chain].reverse() });
+    if (item) {
+      item.rate += Number.isFinite(rate) ? rate : 0;
+      if (!item.hosts.includes(host)) item.hosts.push(host);
+    } else entries.set(id, { host, label: display.label, hosts: [host], target, rule, reported,
+      rate: Number.isFinite(rate) ? rate : 0, active: isActive, failed: failedHosts.has(host), path: [...chain].reverse() });
     seen.add(host);
   }
-  for (const host of watched) if (!seen.has(host)) {
-    entries.set(JSON.stringify([host, null, null]), { host, target: null, rule: null, rate: 0, active: false, path: [] });
+  for (const host of keptHosts) if (!seen.has(host)) {
+    entries.set(JSON.stringify([host]), { host, label: siteIdentity(host).label, hosts: [host], target: null, rule: null,
+      reported: '', rate: 0, active: false, failed: failedHosts.has(host), path: [] });
   }
 
-  const favorites = new Set(watched);
+  if (current.mode.toLowerCase() === 'rule' && [...entries.values()].some((entry) => entry.target && !entry.rule)) {
+    config.rules.push(unreported);
+  }
   const data = configView(config, { hosts: [], expanded, live: true, replaySites: [...entries].map(([id, entry]) => ({
-    id, label: entry.host, watched: favorites.has(entry.host), total: entry.rate,
-    outcome: { target: entry.target, rule: entry.rule, result: entry.rule ? 'match' : 'unknown', earlier: [] },
+    id, label: entry.host, displayLabel: entry.label, watched: favorites.has(entry.host), failed: entry.failed, total: entry.rate,
+    outcome: { target: entry.target, rule: entry.rule ?? (entry.target && config.rules.includes(unreported) ? unreported : null),
+      result: entry.rule ? 'match' : 'unknown', earlier: [] },
   })) });
+  const nodeLabels = new Map<string, string>();
+  const labelUses = new Map<string, number>();
+  for (const { name } of config.nodes) {
+    const label = shortNodeName(name, `Node ${nodeLabels.size + 1}`);
+    const used = labelUses.get(label) ?? 0;
+    nodeLabels.set(name, used ? `${label} · ${used + 1}` : label);
+    labelUses.set(label, used + 1);
+  }
   const view = buildFrame(data.view, new Map([...entries].map(([id, entry]) => [id, entry.rate])));
   const chains = new Map(view.policies.map((policy) => [policy.id, dialerChain(policy.node.name, dialerConfig)]));
-  return { ...data, view, chains, entries };
+  return { ...data, view, chains, entries, nodeLabels };
 }
 
 export async function localApi<T>(endpoint: string, signal?: AbortSignal): Promise<T> {

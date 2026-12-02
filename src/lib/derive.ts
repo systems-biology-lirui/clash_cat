@@ -21,6 +21,8 @@ export interface SiteRoute {
   width: number;
   configMark?: string;
   watched?: boolean;
+  displayLabel?: string;
+  failed?: boolean;
   configLabel?: string;
 }
 

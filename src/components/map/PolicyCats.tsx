@@ -9,6 +9,7 @@ import { SignalBars } from '../icons';
 
 interface Props {
   view: RoutingView;
+  nodeLabels?: ReadonlyMap<string, string>;
   lit: Highlight | null;
   focus: Focus;
   isRule: boolean;
@@ -25,11 +26,12 @@ interface Props {
  * or the white DIRECT cat. Name tag above with signal bars and latency.
  * Sleeps (closed eyes, "z") when it carries nothing.
  */
-export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover }: Props) {
+export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onToggle, onInspectPolicy, onHover, onUnhover, nodeLabels }: Props) {
   return (
     <>
       {view.policies.map((policy) => {
         const node = policy.node;
+        const failed = policy.routes.some((route) => route.failed);
         const cfg = policy.config;
         if (cfg?.kind === 'hidden') return null;
         const size = cfg?.catSize ?? MAP.catSize;
@@ -47,8 +49,9 @@ export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onT
           <button
             key={policy.id}
             type="button"
-            className={cx('mc-pcat', compact && 'is-compact', !busy && !dragging && 'is-idle')}
+            className={cx('mc-pcat', compact && 'is-compact', failed && 'is-unreachable', !busy && !dragging && 'is-idle')}
             style={{ left: MAP.catX - 80, top: policy.y - (cfg ? (compact ? CONFIG_MAP.compactTag : 26) + 4 + size / 2 : 62) }}
+            title={nodeLabels ? `${node.name}${failed ? ' · A website on this route failed its HTTPS check' : ''}` : undefined}
             aria-pressed={focus?.kind === 'node' && focus.id === node.id}
             aria-label={cfg
               ? `${node.name}${cfg.tag ? `, ${cfg.tag}` : ''}${cfg.kind === 'unknown' ? ', unknown pick' : ''}`
@@ -58,7 +61,7 @@ export function PolicyCats({ view, lit, focus, isRule, dragging, dropTarget, onT
             onMouseLeave={() => onUnhover(spot)}
           >
             <span className={cx('mc-pcat__tag', (isLit || over) && 'is-active')} style={compact ? { height: CONFIG_MAP.compactTag } : undefined}>
-              <span className="mc-display mc-pcat__name">{node.name}</span>
+              <span className="mc-display mc-pcat__name">{nodeLabels?.get(node.name) ?? node.name}</span>
               {cfg
                 ? cfg.tag && <span className="mc-pcat__ms">{cfg.tag}</span>
                 : <><SignalBars ms={node.latencyMs} /><span className="mc-pcat__ms">{node.latencyMs} ms</span></>}

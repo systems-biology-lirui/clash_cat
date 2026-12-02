@@ -126,6 +126,8 @@ interface ReplaySite {
   outcome: DomainRoute;
   total: number;
   watched?: boolean;
+  displayLabel?: string;
+  failed?: boolean;
 }
 
 export function configView(config: ConfigModel, options: {
@@ -225,20 +227,22 @@ export function configView(config: ConfigModel, options: {
     );
     if (outcome.earlier.length > firstRules.length) firstRules.push(`${outcome.earlier.length - firstRules.length} more`);
     const routeLabel = outcome.target
-      ? `${host} ${outcome.result === 'likely' ? 'likely routes' : 'routes'} to ${outcome.target}${outcome.rule ? ` by rule ${outcome.rule.num}` : ''}.`
+      ? `${host} ${outcome.result === 'likely' ? 'likely routes' : 'routes'} to ${outcome.target}${outcome.rule && outcome.rule.type !== 'UNREPORTED' ? ` by rule ${outcome.rule.num}` : ''}.`
       : `${host} has no known route.`;
     const route: SiteRoute = {
       site: { id, host, kind, baseKBps: site?.total ?? 0 }, index: routes.length,
       match: rule && outcome.rule ? { rule, index: outcome.rule.num - 1 } : null,
       policy: targetId, node: policy.node, kbps: 0, width: outcome.target ? CONFIG_MAP.band : 0,
       watched: site?.watched,
+      displayLabel: site?.displayLabel,
+      failed: site?.failed,
       configMark: [outcome.result === 'likely' && '≈', (outcome.earlier.length || !outcome.target) && '?'].filter(Boolean).join(' '),
       configLabel: firstRules.length ? `${routeLabel} Could be caught earlier by ${firstRules.join(', ')}.` : routeLabel,
     };
     routes.push(route);
     policy.routes.push(route);
   }
-  if (replay) for (const policy of policies) policy.routes.sort((a, b) => Number(!!b.watched) - Number(!!a.watched) || b.site.baseKBps - a.site.baseKBps);
+  if (replay) for (const policy of policies) policy.routes.sort((a, b) => Number(!!(b.watched || b.failed)) - Number(!!(a.watched || a.failed)) || b.site.baseKBps - a.site.baseKBps);
   const revealed = routes.find((route) => route.site.id === options.reveal)?.policy;
   const { height, gap } = CONFIG_MAP.gate;
   const baseHeight = Math.max(layout.baseHeight, gateSources.length * (height + gap) + 16);
@@ -256,8 +260,9 @@ export function configView(config: ConfigModel, options: {
     if (!rule || !first || !last) return [];
     const gRoutes = routes.filter((route) => route.match?.rule.id === block.id);
     const targets = block.extra ? [...new Set(gRoutes.map((route) => route.policy))] : [block.key];
-    const range = first.num === last.num ? `#${first.num}` : `#${first.num}–${last.num}`;
-    const label = block.extra ? `+${overflow.length} ${replay ? 'quiet rules' : 'more'}` : pass(block.target) ? 'pass' : gateLabel(block.rules);
+    const missing = first.type === 'UNREPORTED';
+    const range = missing ? '?' : first.num === last.num ? `#${first.num}` : `#${first.num}–${last.num}`;
+    const label = block.extra ? `+${overflow.length} ${replay ? 'quiet rules' : 'more'}` : missing ? 'Rule unknown' : pass(block.target) ? 'pass' : gateLabel(block.rules);
     return [{
       rule, index: first.num - 1, y: centers[i] ?? MAP.centerY, height,
       width: CONFIG_MAP.band, routes: gRoutes, yFan: MAP.centerY, yIn: policyById[block.key]?.y ?? MAP.centerY,

@@ -1677,3 +1677,65 @@ button {
 .mc-live-check { font-weight: 900; }
 .mc-site.is-unreachable .mc-live-check { color: var(--mc-danger); }
 .mc-site.is-unreachable { border-color: var(--mc-danger); }
+
+.mc-dialer-links polyline {
+  fill: none;
+  stroke: var(--mc-accent);
+  stroke-opacity: 0.62;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mc-dialer-links { pointer-events: none; }
+.mc-failed-traces path {
+  fill: none;
+  stroke: var(--mc-danger);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 5 5;
+}
+.mc-pcat.is-unreachable .mc-pcat__tag { color: var(--mc-danger); border-color: var(--mc-danger); }
+.mc-pcat.is-unreachable .mc-pcat__cat { outline: 2px solid var(--mc-danger); outline-offset: 3px; border-radius: 50%; }
+.mc-site--named .mc-site__host { font-size: 13px; }
+
+.mc-live-pinned {
+  margin: 0 0 12px auto;
+  max-width: max-content;
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+}
+.mc-live-pinned__sites { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; }
+.mc-live-pin { cursor: pointer; min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.mc-live-pin.is-unreachable { color: var(--mc-danger); border-color: var(--mc-danger); }
+.mc-live-pin > span { margin-left: 4px; }
+.mc-live-chain,
+.mc-chain-steps { display: flex; align-items: start; gap: 20px; overflow-x: auto; margin: 0; padding: 5px 0; list-style: none; }
+.mc-live-chain li,
+.mc-chain-steps li {
+  position: relative;
+  display: grid;
+  min-width: max-content;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--mc-line-strong);
+  border-radius: 12px;
+  background: var(--mc-surface);
+}
+.mc-live-chain li + li::before,
+.mc-chain-steps li + li::before {
+  content: "→";
+  position: absolute;
+  right: calc(100% + 2px);
+  top: 6px;
+  color: var(--mc-accent);
+}
+.mc-chain-yaml {
+  width: 100%;
+  padding: 10px;
+  color: var(--mc-ink);
+  background: var(--mc-surface-2);
+  border: 1px solid var(--mc-line);
+  border-radius: 10px;
+  font-family: ui-monospace, monospace;
+}

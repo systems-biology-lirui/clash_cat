@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { dialerEdits, shortNodeName, siteIdentity } from './presentation';
 import { dialerPositions } from '../geometry';
 import { liveMap, watchedDomain, type CoreSnapshot } from './model';
 
@@ -39,6 +41,46 @@ describe('local dashboard', () => {
     expect(view.items.filter((pill) => pill.route?.watched).every((pill) => pill.width === 0)).toBe(true);
     expect(watchedDomain('https://EXAMPLE.COM/help')).toBe('example.com');
     expect(watchedDomain('http://127.0.0.1/')).toBe('');
+  });
+
+  it('groups subdomains only when their observed chain and rule agree', () => {
+    const original = current.connections[0];
+    const live = { ...current, connections: [original, { ...original, id: 'second', metadata: { host: 'cdn.example.com' } },
+      { ...original, id: 'third', metadata: { host: 'api.example.com' }, chains: ['Other', 'Proxy'] }] };
+    const { entries } = liveMap(live, null, [], null);
+    expect([...entries.values()].map((entry) => entry.hosts)).toEqual([
+      ['www.example.com', 'cdn.example.com'], ['api.example.com'],
+    ]);
+    expect(siteIdentity('rr5.googlevideo.com').label).toBe('YouTube Video');
+    expect(siteIdentity('103.232.93.10').label).toBe('IP · 103.232.93.10');
+    expect(shortNodeName('🇭🇰 HK香港高速01x')).toBe('Hong Kong 01');
+  });
+
+  it('uses the reported rule through nested selections and shows unmatched rules honestly', () => {
+    const original = current.connections[0];
+    const nested = { ...current, connections: [{ ...original, chains: ['Exit', 'Proxy', 'Parent'] }] };
+    expect([...liveMap(nested, null, [], null).entries.values()][0].rule?.num).toBe(1);
+    const unknown = { ...current, connections: [{ ...original, rule: 'IPCIDR6', rulePayload: '2001:db8::/32' }] };
+    const { view, entries } = liveMap(unknown, null, [], null);
+    expect(view.gates.some((gate) => gate.config?.label === 'Rule unknown')).toBe(true);
+    expect([...entries.values()][0]).toMatchObject({ rule: null, path: ['Proxy', 'Exit'], reported: 'IPCIDR6 · 2001:db8::/32' });
+  });
+
+  it('retains a failed website path without attributing live traffic', () => {
+    const host = 'www.example.com';
+    const { view, entries } = liveMap({ ...current, connections: [] }, current, [host], null,
+      new Map([[host, current.connections[0]]]), new Set([host]));
+    expect([...entries.values()][0]).toMatchObject({ active: false, rate: 0, failed: true, path: ['Proxy', 'Exit'] });
+    expect(view.items[0].route?.failed).toBe(true);
+    expect(view.policies[0].node.name).toBe('Exit');
+    expect(view.totalWidth).toBe(0);
+  });
+
+  it('exports explicit dialer edits from entry to exit without duplicate nodes', () => {
+    expect(parse(dialerEdits(['Entry', '中转', 'Exit']))).toEqual({ proxies: [
+      { name: 'Entry', 'dialer-proxy': '' }, { name: '中转', 'dialer-proxy': 'Entry' }, { name: 'Exit', 'dialer-proxy': '中转' },
+    ] });
+    expect(dialerEdits(['Entry', 'Entry'])).toBe('');
   });
 
   it('draws long chains left to right with room before the exit cat', () => {

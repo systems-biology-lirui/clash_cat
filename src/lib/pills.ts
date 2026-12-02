@@ -16,7 +16,7 @@ export function layoutPills(policies: PolicyView[], { expanded, baseHeight, stat
   const wants: number[] = [];
   for (const policy of policies) {
     const list = policy.routes;
-    const max = Math.max(MAP.maxVisibleSites, list.filter((route) => route.watched).length);
+    const max = Math.max(MAP.maxVisibleSites, list.filter((route) => (route.watched || route.failed)).length);
     const group: PillItem[] = [];
     const siteItem = (route: SiteRoute): PillItem => ({
       key: route.site.id,

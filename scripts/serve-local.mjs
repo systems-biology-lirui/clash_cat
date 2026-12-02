@@ -91,4 +91,4 @@ createServer(async (req, res) => {
   } catch {
     send(502, '{}');
   }
-}).listen(uiPort, '127.0.0.1', () => console.log(`Meow Clash is running at ${origin}/?live`));
+}).listen(uiPort, '127.0.0.1', () => console.log(`Meow Clash is running at ${origin}/`));

@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
   try {
     const page = await browser.newPage({viewport:{width:1440,height:950}});
     await page.goto('http://127.0.0.1:5174/');
+    await page.getByRole('button',{name:'Routing',exact:true}).click();
     await page.getByRole('button',{name:'Build chain'}).click();
     const cats = page.locator('.mc-pcat[draggable=true]');
     await cats.nth(0).dragTo(cats.nth(1));

@@ -14,6 +14,7 @@ import { SearchIcon } from '../icons';
 import { ConfigDetails } from './ConfigDetails';
 import { ConfigMap } from './ConfigMap';
 import { ReplayTimeline, replayTime } from './ReplayTimeline';
+import { Welcome } from './Welcome';
 
 const PAGE_SIZE = 24;
 const MAX_TESTED = 12;
@@ -52,12 +53,7 @@ export function ConfigPage() {
             const local = event.dataTransfer.files[0];
             if (local) void open(local.name, () => local.text());
           }}>
-          <h2 className="mc-display mc-h2">Drop a Clash YAML file</h2>
-          <span className="mc-muted">Stays in your browser</span>
-          <div className="mc-card__tools">
-            <button type="button" className="mc-btn mc-btn--primary" onClick={() => picker.current?.click()}>Choose file</button>
-            <button type="button" className="mc-btn mc-btn--ghost" onClick={() => void open('sample-config.yaml', () => sample)}>Try sample</button>
-          </div>
+          <Welcome choose={() => picker.current?.click()} sample={() => void open('sample-config.yaml', () => sample)} />
           <input ref={picker} type="file" accept=".yaml,.yml" aria-label="Clash config file" hidden
             onChange={(event) => {
               const local = event.currentTarget.files?.[0];

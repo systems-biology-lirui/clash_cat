@@ -21,8 +21,12 @@ const TESTING_MS = 1400;
 
 function startState() {
   // The local launcher serves the same HTML as the offline preview.
-  return typeof window !== 'undefined' && window.location.hostname === '127.0.0.1' &&
-    new URLSearchParams(window.location.search).has('live') ? { ...initialState, nav: 'live' as const } : initialState;
+  if (typeof window !== 'undefined') {
+    const query = new URLSearchParams(window.location.search);
+    if (query.has('routing')) return { ...initialState, nav: 'routing' as const };
+    if (query.has('live') && window.location.hostname === '127.0.0.1') return { ...initialState, nav: 'live' as const };
+  }
+  return initialState;
 }
 
 export default function App() {

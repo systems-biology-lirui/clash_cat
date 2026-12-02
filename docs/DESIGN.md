@@ -15,6 +15,11 @@ export, or a small override file), not the place where you work.
 
 ### Audience and first use
 
+The local prototype opens Config. Its Chinese tutorial simulates payment, subscription
+import and a 24 MB allowance in memory. Each website visit spends the amount on its
+button. Both the store and the example provider directory lead to a small cat map.
+An explicit Live deep link continues to open the read-only controller dashboard.
+
 Design first for women who have bought a Clash configuration to use ChatGPT and
 want to import it and get on with their day. The first-run goal is to import the
 configuration, understand its status and know what to do next. Show a successful

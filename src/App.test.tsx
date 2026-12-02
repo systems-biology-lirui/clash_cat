@@ -1,13 +1,15 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { BASE_RULES, DEFAULT_SELECTED, GROUPS, NODES, SITES } from './data/demo';
 import { deriveRouting } from './lib/derive';
 
-const html = renderToString(<App />);
+afterEach(() => vi.unstubAllGlobals());
 
 describe('App', () => {
   it('renders the routing page with every cat, basket and visible website', () => {
+    vi.stubGlobal('window', {location:{hostname:'127.0.0.1',search:'?routing'}});
+    const html = renderToString(<App />);
     expect(html).toContain('Live routing');
     expect(html).toContain('Rules');
     expect(html).toContain('Traffic by cat');
@@ -32,8 +34,10 @@ describe('App', () => {
     }
   });
 
-  it('keeps the UI copy free of CJK characters', () => {
-    const text = html.replace(/<[^>]*>/g, ' ');
-    expect(text).not.toMatch(/[぀-ヿ㐀-䶿一-鿿가-힯]/);
+  it('opens Config with file import and the Chinese first-use tutorial', () => {
+    const html = renderToString(<App />);
+    expect(html).toContain('选择配置文件');
+    expect(html).toContain('0.5 元新手教程包');
+    expect(html).not.toContain('Live routing');
   });
 });

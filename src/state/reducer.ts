@@ -79,7 +79,7 @@ export const initialState: AppState = {
   toast: null,
   toastCount: 0,
   tick: 0,
-  nav: 'routing',
+  nav: 'config',
 };
 
 const sameRules = (a: Rule[], b: Rule[]) => JSON.stringify(a) === JSON.stringify(b);

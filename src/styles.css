@@ -1823,3 +1823,23 @@ button {
 .mc-rim-option { position:absolute; display:flex; align-items:center; justify-content:center; gap:6px; height:28px; padding-inline:8px; background:transparent; border:0; font:inherit; font-size:12px; }
 .mc-rim-option strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .mc-rim-option small { flex:none; color:var(--mc-wicker-ink); }
+.mc-config-drop:has(.mc-welcome) { border:1px solid var(--mc-line); padding:clamp(18px,4vw,56px); }
+.mc-config-drop.is-over:has(.mc-welcome) { border:2px dashed var(--mc-accent); }
+.mc-welcome { position:relative; width:100%; max-width:700px; min-height:360px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:16px; padding:38px 4px; }
+.mc-welcome h2 { margin:0; font-size:clamp(23px,3vw,32px); line-height:1.4; }
+.mc-welcome p,.mc-welcome small { margin:0; color:var(--mc-muted); line-height:1.65; }
+.mc-welcome-tools { display:flex; width:100%; justify-content:space-between; align-items:center; }
+.mc-welcome-links,.mc-welcome-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 16px; }
+.mc-welcome-links button,.mc-welcome-link,.mc-tutorial-link { min-height:44px; border:0; background:transparent; color:var(--mc-accent-ink); font-size:13px; }
+.mc-tutorial-link { padding:10px 14px; border-radius:14px; background:var(--mc-surface-2); }
+.mc-welcome-route { width:min(100%,510px); padding:24px 8px; border-radius:24px; background:var(--mc-surface-2); display:flex; align-items:center; justify-content:space-evenly; }
+.mc-welcome-route > div { display:grid; justify-items:center; align-items:end; grid-template-rows:58px auto; gap:8px; font-size:13px; }
+.mc-welcome-route i { position:relative; color:var(--mc-line-accent); font-size:26px; }
+.mc-welcome-kitten { position:absolute; left:0; top:-3px; animation:mc-welcome-travel .85s ease-out both; }
+@keyframes mc-welcome-travel { from { transform:translateX(-16px); opacity:1; } to { transform:translateX(28px); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .mc-welcome-kitten {display:none;} }
+.mc-welcome-meter,.mc-welcome-import,.mc-welcome-import label { display:grid; justify-items:center; gap:10px; width:min(100%,440px); }
+.mc-welcome-meter progress { accent-color:var(--mc-accent); width:180px; height:8px; }
+.mc-welcome-import input { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--mc-line-strong); border-radius:12px; }
+.mc-welcome-import code { overflow-wrap:anywhere; }
+.mc-welcome-help { align-self:flex-end; background:var(--mc-surface-2); border-radius:18px; padding:0 12px; font-size:13px; }

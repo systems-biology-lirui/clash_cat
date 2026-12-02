@@ -13,6 +13,23 @@ Meow Clash is a **Meow-first** Clash client: **the map is the interface**. You c
 acting on cats, baskets and websites. The config file is something the app writes for you (an
 export, or a small override file), not the place where you work.
 
+### Audience and first use
+
+Design first for women who have bought a Clash configuration to use ChatGPT and
+want to import it and get on with their day. The first-run goal is to import the
+configuration, understand its status and know what to do next. Show a successful
+import separately from an observed connection or a connectivity check.
+
+Give the first screen one primary action. After import, let a website and its cat
+carry the visual story. Keep the composition calm, with room around each object.
+Reveal the full route, rule gates and proxy groups when the user explores the map.
+Chain inspection, drag-to-build and YAML export belong in an optional advanced view.
+Anyone can open it when they need it.
+
+For a first-use review, hand someone a purchased config and ask them to use ChatGPT.
+Observe whether they can find the import action, tell what has been verified and
+identify the next step without anyone explaining a rule or a dialer.
+
 ### Principles
 
 1. **The map is the product.** Every routing decision a normal user makes can be done on the map.
